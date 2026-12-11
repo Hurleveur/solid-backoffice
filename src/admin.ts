@@ -243,7 +243,7 @@ function renderRequest(request: Request, i: number, collective: Collective): str
 function stateText(member: MemberView, collective: Collective): string {
   switch (member.state) {
     case "member": return "Member: both sides agree.";
-    case "left": return `Left: their profile no longer says they belong to ${collective.name}.`;
+    case "left": return `Not joined: listed, but their profile does not say they belong to ${collective.name}. Someone invited by email shows this until they join.`;
     default: return "Their profile could not be read, so only the roster's side is known.";
   }
 }
@@ -251,7 +251,7 @@ function stateText(member: MemberView, collective: Collective): string {
 function statePill(member: MemberView): string {
   switch (member.state) {
     case "member": return `<span class="pill is-ok">Member</span>`;
-    case "left": return `<span class="pill is-wait">Left</span>`;
+    case "left": return `<span class="pill is-wait">Not joined</span>`;
     default: return `<span class="pill">Unknown</span>`;
   }
 }

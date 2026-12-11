@@ -308,7 +308,7 @@ export function renderMemberView(view: CollectiveView, i: number, roster: Roster
         state === "member" && nick ? ` Its roster lists you as <span class="label-mono">${esc(nick)}</span>.` : ""
       }</p>
       <p class="actions">
-        ${state === "member" && ideasBoardLink(view) ? `<a class="button-link" href="${esc(ideasBoardLink(view)!)}">Open the ideas board</a>` : ""}
+        ${state === "member" && ideasBoardLink(view) ? `<a class="button-ghost" href="${esc(ideasBoardLink(view)!)}">Open the ideas board</a>` : ""}
         ${collective.movedFrom && (state === "member" || state === "pending") ? `<button id="follow-${i}">Follow the move</button>` : ""}
         ${state === "pending" ? `<button id="resend-${i}" class="ghost">${answer ? "Ask again" : "Send the request again"}</button>` : ""}
         <button id="leave-${i}" class="ghost">${answer ? "Take it out of my profile" : `Leave ${name}`}</button>

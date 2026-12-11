@@ -1052,8 +1052,8 @@ at the provider's own backoffice, and a mailbox you can read.
    `integrator/` (Read and Append, their WebID only: check
    `integrator/.acl`).
 3. Send the same address again: "already has an account", nothing written.
-   Send to "not an address": refused before any call. Send eleven in an
-   hour: the plain "too many" line.
+   Send to "not an address": refused before any call. Send more than the
+   instance's `INVITE_PER_HOUR` (default 20) in an hour: the plain "too many" line.
 4. Open the mail, choose a password, sign in at the invitation link
    (`?collective=`). Collectives shows "Join <name>"; pressing it joins with
    no second approval, and "Open the ideas board" appears, opening the

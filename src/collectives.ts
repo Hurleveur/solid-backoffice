@@ -127,12 +127,13 @@ export function bindCollectives(app: HTMLElement, data: Loaded, ctx: ViewContext
       setInvite(null);
       // Written to an extended profile your profile does not link yet: the
       // collective cannot see it until the two lines on You are added.
+      const done = view.state === "left" ? `You belong to ${collective.name} now.` : `Request sent to ${collective.name}.`;
       if (written?.linkToAdd) {
-        const msg = `Request sent to ${collective.name}. It sees your membership once your profile links your extended profile: You shows the two lines to add.`;
+        const msg = `${done} It sees your membership once your profile links your extended profile: You shows the two lines to add.`;
         toast(msg);
         announce(msg);
       } else {
-        announce(`Request sent to ${collective.name}.`);
+        announce(done);
       }
     }, rerender);
   });
