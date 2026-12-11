@@ -40,7 +40,7 @@ export interface SetupChoices {
   agent?: string;
   /** `sc:confronter`: zero or more WebIDs, with sharing only. */
   confronters?: string[];
-  /** `integrator/` with `ideas/`, `comments/`, `links/`: the owner's rules only; members are added per WebID at invite or accept time. */
+  /** `integrator/` with `ideas/`, `comments/`, `links/`: the owner's rules on integrator/ only, inherited below; members are added per WebID at invite or accept time. */
   integrator?: boolean;
 }
 
@@ -272,7 +272,9 @@ export function setupPlan(podUrl: string, choices: SetupChoices): PlanStep[] {
   }
   if (choices.integrator) {
     steps.push(
-      ...["integrator/", "integrator/ideas/", "integrator/comments/", "integrator/links/"].flatMap((path) => folder(path, path, {}))
+      ...folder("integrator/", "integrator/", {}),
+      // No rules of their own: a member's rule sits once on integrator/ (acl:default) and reaches all three; a rule here would hide it.
+      ...["ideas/", "comments/", "links/"].map((name): PlanStep => ({ kind: "container", url: at("integrator/" + name), label: `Create integrator/${name}` }))
     );
   }
   steps.push(

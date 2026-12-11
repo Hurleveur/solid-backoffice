@@ -205,16 +205,15 @@ describe("setUpCollective", () => {
     expect(acls.get(POD + "collective/")).toEqual({ agents: [], public: [], authenticated: [] });
   });
 
-  it("adds integrator/ with ideas/, comments/, links/ on request: owner-only, each container's rules first", async () => {
+  it("adds integrator/ with ideas/, comments/, links/ on request: owner-only rules on integrator/, written before anything inside; the three inherit", async () => {
     await setup.setUpCollective(POD, OWNER, { ...ONLY, integrator: true });
     const made = calls.map(rel);
-    const folders = ["integrator/", "integrator/ideas/", "integrator/comments/", "integrator/links/"];
-    for (const f of folders) {
-      expect(made, f).toContain(`create ${f}`);
-      expect(made.indexOf(`rules ${f}`), f).toBeGreaterThan(made.indexOf(`create ${f}`));
-      expect(acls.get(POD + f), f).toEqual({ agents: [], public: [], authenticated: [] });
+    expect(made.indexOf("rules integrator/")).toBeGreaterThan(made.indexOf("create integrator/"));
+    expect(acls.get(POD + "integrator/")).toEqual({ agents: [], public: [], authenticated: [] });
+    for (const f of ["ideas/", "comments/", "links/"]) {
+      expect(made.indexOf(`create integrator/${f}`), f).toBeGreaterThan(made.indexOf("rules integrator/"));
+      expect(made, f).not.toContain(`rules integrator/${f}`); // a rule of its own would hide the member's
     }
-    for (const f of folders.slice(1)) expect(made.indexOf(`create ${f}`)).toBeGreaterThan(made.indexOf("rules integrator/"));
   });
 
   it("makes no integrator/ unless asked", async () => {

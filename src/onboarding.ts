@@ -152,9 +152,7 @@ export async function load(webId: string, podUrl: string): Promise<Loaded> {
 
   // Which folder you share with each: your own settings, read once. Unreadable
   // is treated as no choice made: the suggestion is shown, nothing is written.
-  const integrator = found.length
-    ? discoverOidcIssuer(webId).then(async (issuer) => (await readDescriptor(issuer))?.integrator ?? null).catch(() => null)
-    : Promise.resolve(null);
+  const integrator = found.length ? integratorBoard(webId) : Promise.resolve(null);
   const choices: Promise<FolderChoices> = found.length ? readChoices(podUrl).catch(() => new Map()) : Promise.resolve(new Map());
   const views = Promise.all(
     found.map(async (collective): Promise<CollectiveView> => {
@@ -481,6 +479,15 @@ function sameCollective(collective: Collective, address: string): boolean {
 async function accountPageOf(webId: string): Promise<string | null> {
   try {
     return (await readDescriptor(await discoverOidcIssuer(webId)))?.account ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Where the provider's ideas board is, or null for any reason: a button that is missing is better than a broken view. */
+async function integratorBoard(webId: string): Promise<string | null> {
+  try {
+    return (await readDescriptor(await discoverOidcIssuer(webId)))?.integrator ?? null;
   } catch {
     return null;
   }

@@ -35,6 +35,17 @@ Send it however you like (mail, chat, a page on your website). What it does:
 Without an invitation, `/` alone shows the backoffice's own welcome page,
 which says that joining starts with a collective's invitation link.
 
+## Invite by email
+
+On a provider that offers it (its `provider.json` lists `invite.endpoint`,
+and you are signed in at the provider's own backoffice), the collective's
+tab has "Invite by email" beside the link. It sends one mail with a link to
+choose a password, and the provider makes the account and pod. The
+backoffice then lists the person and gives them Read on the roster and the
+folders members read, and, if the collective has `integrator/`, Read and
+Append there. They still press "Join" themselves after signing in. An
+address that already has an account is told so: send the link instead.
+
 ## The collective's own welcome words (optional)
 
 The invited welcome page has a title and a paragraph at the top. By default
