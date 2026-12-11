@@ -329,7 +329,7 @@ describe("slice A — the member's side of the handshake", () => {
     it("links to the provider's board, told which collective, once joined", async () => {
       board = "https://ideas.pod.example/";
       const a = [...(await joined()).querySelectorAll<HTMLAnchorElement>("a")].find((x) => x.textContent === "Open the ideas board");
-      expect(a?.getAttribute("href")).toBe(`https://ideas.pod.example/?app=integrator&collective=${encodeURIComponent(COLLECTIVE.configUrl)}`);
+      expect(a?.getAttribute("href")).toBe(`https://ideas.pod.example/?collective=${encodeURIComponent(COLLECTIVE.configUrl)}`);
     });
     it("is absent when the provider lists no apps.integrator", async () => {
       board = null;

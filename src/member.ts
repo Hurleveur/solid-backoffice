@@ -241,7 +241,6 @@ function noSharing(name: string): string {
 export function ideasBoardLink(view: Pick<CollectiveView, "integrator" | "collective">): string | null {
   if (!view.integrator) return null;
   const url = new URL(view.integrator);
-  url.searchParams.set("app", "integrator");
   url.searchParams.set("collective", view.collective.configUrl);
   return url.href;
 }

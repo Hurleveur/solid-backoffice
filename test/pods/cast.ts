@@ -12,8 +12,8 @@
  *   network     a second collective, for J6; shares shared/ with amina (C5)
  *   openfab     a membership-only collective in the new namespace (sc:, no
  *               sc:feature sc:Sharing, no agent), as the template starts one
- *   ideas       a membership-only collective with integrator/ (ideas/,
- *               comments/, links/): integrator/ owner-only, the three below inherit, as the setup's
+ *   ideas       a membership-only collective with integrator/ (ideas/, voices/,
+ *               comments/, links/, answers/): integrator/ owner-only, the five below inherit, as the setup's
  *               "ideas folder" choice leaves it; members are added per WebID
  *
  * HyperScope and the network stay in the old namespace (hs:), as the real
@@ -144,7 +144,7 @@ export async function createCast(base: string): Promise<Cast> {
   await setUpCollective(id, cast.ideas, "Ideas club", "ideas", null, {});
   await put(id, cast.ideas.pod + "integrator/", "");
   await put(id, cast.ideas.pod + "integrator/.acl", acl("./", cast.ideas.webId, true, []));
-  for (const f of ["ideas/", "comments/", "links/"]) await put(id, cast.ideas.pod + "integrator/" + f, "");
+  for (const f of ["ideas/", "voices/", "comments/", "links/", "answers/"]) await put(id, cast.ideas.pod + "integrator/" + f, "");
   await id.logout();
 
   const amina = await as("amina");

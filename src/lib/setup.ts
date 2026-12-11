@@ -40,7 +40,7 @@ export interface SetupChoices {
   agent?: string;
   /** `sc:confronter`: zero or more WebIDs, with sharing only. */
   confronters?: string[];
-  /** `integrator/` with `ideas/`, `comments/`, `links/`: the owner's rules on integrator/ only, inherited below; members are added per WebID at invite or accept time. */
+  /** `integrator/` (HyperActive, the Hypers ideas board) with `ideas/`, `voices/`, `comments/`, `links/`, `answers/`: the owner's rules on integrator/ only, inherited below; members are added per WebID at invite or accept time. */
   integrator?: boolean;
 }
 
@@ -273,8 +273,8 @@ export function setupPlan(podUrl: string, choices: SetupChoices): PlanStep[] {
   if (choices.integrator) {
     steps.push(
       ...folder("integrator/", "integrator/", {}),
-      // No rules of their own: a member's rule sits once on integrator/ (acl:default) and reaches all three; a rule here would hide it.
-      ...["ideas/", "comments/", "links/"].map((name): PlanStep => ({ kind: "container", url: at("integrator/" + name), label: `Create integrator/${name}` }))
+      // No rules of their own: a member's rule sits once on integrator/ (acl:default) and reaches all five; a rule here would hide it.
+      ...["ideas/", "voices/", "comments/", "links/", "answers/"].map((name): PlanStep => ({ kind: "container", url: at("integrator/" + name), label: `Create integrator/${name}` }))
     );
   }
   steps.push(

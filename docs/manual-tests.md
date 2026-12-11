@@ -1050,14 +1050,16 @@ at the provider's own backoffice, and a mailbox you can read.
 2. Type an address, send. The line says the invitation went; the person
    appears in the members table at once, with Read on the roster and
    `integrator/` (Read and Append, their WebID only: check
-   `integrator/.acl`).
+   `integrator/.acl`; its `ideas/`, `voices/`, `comments/`, `links/` and
+   `answers/` inherit it).
 3. Send the same address again: "already has an account", nothing written.
    Send to "not an address": refused before any call. Send more than the
    instance's `INVITE_PER_HOUR` (default 20) in an hour: the plain "too many" line.
 4. Open the mail, choose a password, sign in at the invitation link
    (`?collective=`). Collectives shows "Join <name>"; pressing it joins with
-   no second approval, and "Open the ideas board" appears, opening the
-   provider's board on that collective. On a provider with no
+   no second approval, and "Open the ideas board" appears, opening
+   HyperActive (the provider's board) on that collective; the link carries
+   `?collective=` and no `app=` of its own. On a provider with no
    `apps.integrator`, no button.
 5. In the account menu, "Change password" opens the provider's `/.account/`
    page.

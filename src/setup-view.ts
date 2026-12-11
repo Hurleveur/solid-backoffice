@@ -38,7 +38,7 @@ export function renderSetupStep(): string {
             <textarea id="setup-description" name="description" rows="3"></textarea>
           </div>
           <label class="opt opt-top"><input type="checkbox" name="sharing" id="setup-sharing" value="on" /><span>Members share a folder with the collective's agent<br /><span class="meta">Off: membership only. On: an agent reads what members share.</span></span></label>
-          <label class="opt opt-top"><input type="checkbox" name="integrator" id="setup-integrator" value="on" /><span>An ideas folder for members<br /><span class="meta">Makes integrator/ with ideas/, comments/ and links/. Each member gets Read and Append there, by name, when you invite or accept them.</span></span></label>
+          <label class="opt opt-top"><input type="checkbox" name="integrator" id="setup-integrator" value="on" /><span>An ideas folder for members<br /><span class="meta">Makes integrator/ (the folder of HyperActive, the Hypers ideas board) with ideas/, voices/, comments/, links/ and answers/. Each member gets Read and Append there, by name, when you invite or accept them.</span></span></label>
           <div id="setup-agents" class="stack" hidden>
             <div class="field">
               <label for="setup-agent">The agent's WebID</label>
