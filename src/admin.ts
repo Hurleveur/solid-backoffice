@@ -9,6 +9,8 @@
 import { appLink, linkFace } from "./invite";
 import {
   accept,
+  acceptAhead,
+  planAhead,
   grantMemberReads,
   inviteBase,
   readInboxNames,
@@ -29,6 +31,7 @@ import {
   dropNoteCheck,
   type Person,
 } from "./lib/admin";
+import { inviteEndpoint, sendInvite } from "./lib/invite-mail";
 import { declaresMembership, loadCollective, type Collective } from "./lib/collective";
 import { canMove, dropForwardingNote, finishMoveTail, leftovers, moveCollective, type MoveCheck } from "./lib/relayout";
 import { tellMembers } from "./lib/follow-move";
@@ -81,6 +84,8 @@ export interface RunView {
   unfinished?: boolean;
   /** The backoffice of the collective's own provider, for the invitation link; null: this app's address. */
   inviteBase?: string | null;
+  /** The provider's invite-by-email endpoint, when it lists one and the cookie would reach it. */
+  inviteEndpoint?: string | null;
   /** Names read for the other messages' actors and collectives (by WebID or IRI). */
   names?: Map<string, string>;
 }
@@ -106,6 +111,7 @@ export async function loadRun(collective: Collective, owner: string, podUrl?: st
   // Cheap (the rules of one file); unknown counts as finished, never as a step to redo.
   const setUp = isSetUp(collective, owner).catch(() => true);
   const base = inviteBase(owner);
+  const mailEndpoint = inviteEndpoint(owner, window.location.origin);
 
   let members: MemberView[] = [];
   let nicks = new Map<string, string>();
@@ -148,9 +154,9 @@ export async function loadRun(collective: Collective, owner: string, podUrl?: st
   const known = new Map<string, string>();
   for (const m of members) if (m.profile?.name) known.set(m.webId, m.profile.name);
   for (const r of requests) if (r.person.profile?.name) known.set(r.person.webId, r.person.profile.name);
-  const [names, inviteBaseUrl] = await Promise.all([readInboxNames(others, known), base]);
+  const [names, inviteBaseUrl, endpoint] = await Promise.all([readInboxNames(others, known), base, mailEndpoint]);
   return {
-    collective, owner, requests, members, others, podUrl, inboxError, membersError, move, names, inviteBase: inviteBaseUrl,
+    collective, owner, requests, members, others, podUrl, inboxError, membersError, move, names, inviteBase: inviteBaseUrl, inviteEndpoint: endpoint,
     // One step at a time: finishing the set-up comes before finishing a move.
     ...(finished
       ? moveLeft.length
@@ -419,6 +425,7 @@ export function renderRunView(view: RunView): string {
       "run-head"
     )}
     ${view.unfinished ? finishStep() : ""}
+    ${view.inviteEndpoint ? inviteStep(collective) : ""}
 
     <nav class="jump" aria-label="Sections">
       <button type="button" class="chip" data-jump="run-requests">Requests <span>${requestCount}</span></button>
@@ -450,6 +457,52 @@ export function renderRunView(view: RunView): string {
     </div>
     ${view.move ? moveStep(view.move) : view.moveLeft?.length ? finishMoveTailStep(view.moveLeft, collective) : view.dropNote ? dropNoteStep(view.dropNote, collective) : ""}
     ${offersSharing(view) ? sharingStep(collective) : ""}`;
+}
+
+/* ── Invite by email (the provider lists it) ───────────────────────────── */
+
+/** The quiet step beside the invitation link: an address, one button. */
+function inviteStep(collective: Collective): string {
+  return `
+    <section class="step is-quiet" id="invite-step">
+      <form id="invite-form" class="stack" novalidate>
+        <h2 class="step-title">Invite by email</h2>
+        <div class="find-row">
+          <div class="field">
+            <label for="invite-email">Their email address</label>
+            <input id="invite-email" name="email" type="email" autocomplete="off" spellcheck="false" placeholder="name@example.org" required />
+          </div>
+          <button type="submit">Send the invitation</button>
+        </div>
+        <p class="hint">They get one mail with a link to choose a password, and an account and a pod made for them. ${esc(collective.name)} lists them as a member at once; joining stays their own press.</p>
+      </form>
+      <p class="step-error error" role="alert" hidden></p>
+    </section>`;
+}
+
+/**
+ * Everything foreseeable is checked before the mail goes (rules on the
+ * folders, the roster), because an account cannot be made twice. Then the
+ * server, then the owner's half of accepting. A failure after the server
+ * said yes names who was invited: accepting their request finishes it.
+ */
+async function inviteByEmail(view: RunView, email: string): Promise<string> {
+  const { collective, owner } = view;
+  const endpoint = view.inviteEndpoint;
+  if (!endpoint) throw new Error("This provider does not offer invitations by email.");
+  const address = email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) throw new Error("That does not look like an email address.");
+  const plan = await planAhead(collective, owner);
+  const result = await sendInvite(endpoint, address, collective.configUrl);
+  if (!result.ok) throw new Error(result.words);
+  try {
+    await acceptAhead(collective, owner, result.webId, address.split("@")[0], plan);
+  } catch (err) {
+    throw new Error(
+      `${address} was invited (${result.webId}), but giving them access stopped: ${describePodError(err)} Accept their request when it arrives: that finishes it.`
+    );
+  }
+  return `Invitation sent to ${address}.`;
 }
 
 /* ── Turning sharing on (decided 5 Dec 2026) ───────────────────────────── */
@@ -726,6 +779,12 @@ export function bindRun(app: HTMLElement, view: RunView, rerender: () => void): 
   }
 
   if (offersSharing(view)) bindSharing(app, collective, owner, rerender);
+
+  bindForm(app, "#invite-form", async (form) => {
+    const line = await inviteByEmail(view, (form.elements.namedItem("email") as HTMLInputElement).value);
+    toast(line);
+    announce(line);
+  }, rerender);
 
   const finish = app.querySelector<HTMLButtonElement>("#finish-setup");
   if (finish) {

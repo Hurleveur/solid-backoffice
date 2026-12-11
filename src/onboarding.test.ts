@@ -22,6 +22,7 @@ const COLLECTIVE = {
 
 let profile = { name: null as string | null, memberOf: [] as string[], delegates: [] as string[], inbox: null as string | null };
 let listed: boolean | null = null;
+let board: string | null = null;
 let agentGrants: { webId: string; modes: string[] }[] = [];
 let failInbox = false;
 let inboxFolderExists = false;
@@ -59,8 +60,12 @@ const OPENFAB = {
 
 vi.mock("./lib/auth", async () => {
   const { createIdentities } = await import("solid-kit-core");
-  return { authFetch: vi.fn(), identities: createIdentities("backoffice:identities"), switchTo: vi.fn(), endAppSession: vi.fn() };
+  return { authFetch: vi.fn(), discoverOidcIssuer: vi.fn(async () => { if (!board) throw new Error("no issuer in this test"); return "https://pod.example/"; }), identities: createIdentities("backoffice:identities"), switchTo: vi.fn(), endAppSession: vi.fn() };
 });
+vi.mock("./lib/provider", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./lib/provider")>()),
+  readDescriptor: async () => ({ account: "https://pod.example/.account/", integrator: board }),
+}));
 vi.mock("./lib/pod", () => ({
   ensureContainer: async (url: string) => void calls.push(`ensure ${url}`),
   exists: async () => inboxFolderExists,
@@ -189,6 +194,7 @@ beforeEach(() => {
   calls.length = 0;
   ownInbox = [];
   profile = { name: "Neil", memberOf: [], delegates: [], inbox: null };
+  board = null;
   listed = null;
   rosterEntries = [];
   agentGrants = [];
@@ -303,6 +309,38 @@ describe("slice A — the member's side of the handshake", () => {
     expect(app.querySelector("#join-0")!.textContent).toBe("Confirm membership");
     await click(app, "#join-0");
     expect(calls).toEqual(["profile edit"]);
+  });
+
+  it("confirms a membership the collective listed even with no inbox yet: only the profile line is written", async () => {
+    listed = true;
+    const app = await render();
+    expect(app.querySelector("#join-0")!.textContent).toBe("Confirm membership");
+    await click(app, "#join-0");
+    expect(calls).toEqual(["profile edit"]);
+  });
+
+  describe("Open the ideas board", () => {
+    const joined = async () => {
+      sessionStorage.clear();
+      profile.memberOf = [COLLECTIVE.group];
+      listed = true;
+      return render(tab(COLLECTIVE));
+    };
+    it("links to the provider's board, told which collective, once joined", async () => {
+      board = "https://ideas.pod.example/";
+      const a = [...(await joined()).querySelectorAll<HTMLAnchorElement>("a")].find((x) => x.textContent === "Open the ideas board");
+      expect(a?.getAttribute("href")).toBe(`https://ideas.pod.example/?app=integrator&collective=${encodeURIComponent(COLLECTIVE.configUrl)}`);
+    });
+    it("is absent when the provider lists no apps.integrator", async () => {
+      board = null;
+      expect((await joined()).textContent).not.toContain("Open the ideas board");
+    });
+    it("is absent before joining", async () => {
+      board = "https://ideas.pod.example/";
+      sessionStorage.clear();
+      listed = false;
+      expect((await render(tab(COLLECTIVE))).textContent).not.toContain("Open the ideas board");
+    });
   });
 
   it("files a collective you only looked up under Not joined yet", async () => {

@@ -205,6 +205,23 @@ describe("setUpCollective", () => {
     expect(acls.get(POD + "collective/")).toEqual({ agents: [], public: [], authenticated: [] });
   });
 
+  it("adds integrator/ with ideas/, comments/, links/ on request: owner-only, each container's rules first", async () => {
+    await setup.setUpCollective(POD, OWNER, { ...ONLY, integrator: true });
+    const made = calls.map(rel);
+    const folders = ["integrator/", "integrator/ideas/", "integrator/comments/", "integrator/links/"];
+    for (const f of folders) {
+      expect(made, f).toContain(`create ${f}`);
+      expect(made.indexOf(`rules ${f}`), f).toBeGreaterThan(made.indexOf(`create ${f}`));
+      expect(acls.get(POD + f), f).toEqual({ agents: [], public: [], authenticated: [] });
+    }
+    for (const f of folders.slice(1)) expect(made.indexOf(`create ${f}`)).toBeGreaterThan(made.indexOf("rules integrator/"));
+  });
+
+  it("makes no integrator/ unless asked", async () => {
+    await setup.setUpCollective(POD, OWNER, ONLY);
+    expect(calls.some((c) => c.includes("integrator"))).toBe(false);
+  });
+
   it("never writes inside a container before its rules", async () => {
     await setup.setUpCollective(POD, OWNER, SHARING);
     const at = (c: string) => calls.findIndex((x) => x === c);

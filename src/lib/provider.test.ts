@@ -27,6 +27,12 @@ describe("parseDescriptor", () => {
     expect(parseDescriptor(MOM, { apps: { backoffice: "https://x.example/" } })!.backoffice).toBeNull();
   });
 
+  it("reads the ideas board from apps.integrator.url, http(s) only", () => {
+    expect(parseDescriptor(MOM, { apps: { integrator: { url: "https://ideas.syntonie.be/" } } })!.integrator).toBe("https://ideas.syntonie.be/");
+    expect(parseDescriptor(MOM, overlay)!.integrator).toBeNull();
+    expect(parseDescriptor(MOM, { apps: { integrator: { url: "javascript:alert(1)" } } })!.integrator).toBeNull();
+  });
+
   it("refuses a path that leaves the issuer's origin: it would be called with the cookie", () => {
     const d = parseDescriptor(MOM, { capabilities: { account: { path: "https://evil.example/.account/" }, onboard: { path: "//evil.example/x" } } })!;
     expect(d.account).toBeNull();

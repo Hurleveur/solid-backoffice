@@ -15,7 +15,8 @@ import { sharedWith } from "./lib/sharing";
 import { readChoices, type FolderChoices } from "./lib/shared-folders";
 import { setUpNewcomer } from "./lib/newcomer";
 import { forgetReads } from "./lib/read";
-import { endAppSession, identities, switchTo } from "./lib/auth";
+import { discoverOidcIssuer, endAppSession, identities, switchTo } from "./lib/auth";
+import { readDescriptor } from "./lib/provider";
 import { switchTarget } from "./lib/switch";
 import type { SwitchChoice } from "./shell";
 import {
@@ -71,6 +72,8 @@ export interface CollectiveView {
   alsoSharedWith: Collective[];
   /** While "pending": the collective's refusal or removal, found in your own inbox. */
   answer: Answer | null;
+  /** Where the provider's ideas board is (`apps.integrator.url`), when it lists one. */
+  integrator?: string | null;
 }
 
 export interface Loaded {
@@ -149,6 +152,9 @@ export async function load(webId: string, podUrl: string): Promise<Loaded> {
 
   // Which folder you share with each: your own settings, read once. Unreadable
   // is treated as no choice made: the suggestion is shown, nothing is written.
+  const integrator = found.length
+    ? discoverOidcIssuer(webId).then(async (issuer) => (await readDescriptor(issuer))?.integrator ?? null).catch(() => null)
+    : Promise.resolve(null);
   const choices: Promise<FolderChoices> = found.length ? readChoices(podUrl).catch(() => new Map()) : Promise.resolve(new Map());
   const views = Promise.all(
     found.map(async (collective): Promise<CollectiveView> => {
@@ -171,6 +177,7 @@ export async function load(webId: string, podUrl: string): Promise<Loaded> {
         published,
         alsoSharedWith: [],
         answer: null,
+        integrator: await integrator,
       };
     })
   );
@@ -287,7 +294,7 @@ export async function renderMembership(
     const focused = quiet ? document.activeElement?.id : undefined;
     app.innerHTML = html;
     drawn = html;
-    bindShell(app, logout, switchWebId);
+    bindShell(app, logout, switchWebId, await accountPageOf(webId));
     screen.bind();
     if (!quiet) focusView(app);
     else if (focused) document.getElementById(focused)?.focus();
@@ -468,4 +475,13 @@ async function groupsOf(data: Loaded, names: Map<string, string>): Promise<Group
 /** A collective is named by its entry file, its group IRI, or the IRI it had before it moved. */
 function sameCollective(collective: Collective, address: string): boolean {
   return isNamedBy(collective, address);
+}
+
+/** The provider's account page (`capabilities.account`) for this WebID, or null: nothing is offered then. */
+async function accountPageOf(webId: string): Promise<string | null> {
+  try {
+    return (await readDescriptor(await discoverOidcIssuer(webId)))?.account ?? null;
+  } catch {
+    return null;
+  }
 }

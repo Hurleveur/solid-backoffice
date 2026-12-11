@@ -86,7 +86,12 @@ function youLink(todo: number) {
   return { label: "Your name, agent and inbox", href: routeHref({ name: "you" }), note: todo ? `${todo} to do` : undefined };
 }
 
-export function bindShell(app: HTMLElement, onLogout: () => void, onSwitch?: (choice: SwitchChoice) => void): void {
+/** "Change password": the provider's own account page, where logins are changed. No password field lives in this app. */
+export function passwordLink(accountPage: string | null | undefined) {
+  return accountPage ? [{ label: "Change password", href: accountPage }] : [];
+}
+
+export function bindShell(app: HTMLElement, onLogout: () => void, onSwitch?: (choice: SwitchChoice) => void, accountPage?: string | null): void {
   defineSolidAccount();
   const account = app.querySelector<SolidAccount>("solid-account#account");
   if (!account) return;
@@ -95,7 +100,7 @@ export function bindShell(app: HTMLElement, onLogout: () => void, onSwitch?: (ch
     webId: account.dataset.webid ?? null,
     name: account.dataset.name || null,
     identities,
-    links: [youLink(todo)],
+    links: [youLink(todo), ...passwordLink(accountPage)],
     todo,
   });
   account.addEventListener("solid-account-signout", () => onLogout());

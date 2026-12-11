@@ -239,7 +239,11 @@ export function requestFlags(message: InboxMessage, person: Person, collective: 
  * first free `-2`, `-3`…: the nick names a folder, so it must be unique.
  */
 export function suggestNick(person: Person, taken: Iterable<string> = []): string {
-  const from = person.profile?.name ?? new URL(person.webId).pathname.split("/").filter(Boolean)[0] ?? "";
+  return uniqueNick(person.profile?.name ?? new URL(person.webId).pathname.split("/").filter(Boolean)[0] ?? "", taken);
+}
+
+/** A nick from any text, the first free one among `taken`. */
+export function uniqueNick(from: string, taken: Iterable<string> = []): string {
   const base = slugify(from, "member").slice(0, 37).replace(/-+$/, "");
   const used = new Set(taken);
   if (!used.has(base)) return base;
@@ -548,12 +552,74 @@ export async function accept(
 ): Promise<Outcome> {
   if (!join.actor || join.actor !== person.webId) throw new Error("This request has no sender to accept.");
   const targets = await memberReadTargets(collective, owner);
+  const integrator = await integratorTarget(collective, owner);
   await addToRoster(collective, person.webId, nick);
   await grantMemberReads(targets, owner, readersOf(person));
+  if (integrator) await grantIntegrator(integrator, owner, person.webId);
   const inbox = person.profile?.inbox ?? null;
   if (inbox) await sendToInbox(inbox, buildAnswer("Accept", owner, join.url, collective.group));
   await deleteMessage(join.url);
   return { answered: inbox !== null };
+}
+
+/* ── The integrator's folder, and the invite that accepts ahead ────────── */
+
+/** Where members write their ideas (`integrator/`, beside the collective's description). */
+export function integratorFolder(collective: Pick<Collective, "configUrl">): string {
+  return new URL("integrator/", new URL("./", collective.configUrl)).href;
+}
+
+/**
+ * The integrator's folder when the pod has one, checked BEFORE any write: it
+ * must have rules of its own, or granting one person would replace what it
+ * inherits. Null when there is no such folder: nothing to grant, no error.
+ */
+export async function integratorTarget(collective: Pick<Collective, "configUrl">, owner: string): Promise<string | null> {
+  const folder = integratorFolder(collective);
+  if (!(await exists(folder))) return null;
+  if ((await getAccess(folder, owner)).inherited) {
+    throw adminError(
+      "acl-inherited",
+      `${folder} has no access rules of its own. Give it an .acl first (docs/how-to/set-up-a-collective.md), so granting one member does not remove the others' access.`
+    );
+  }
+  return folder;
+}
+
+/**
+ * One person's rule on the integrator's folder: Read and Append, on it and
+ * on everything under it (`acl:accessTo` and `acl:default`). Append lets
+ * them add a row, never change or delete one: no Write, no Control, and
+ * never a group (ADR 006 §2). Every other rule there is kept.
+ */
+export async function grantIntegrator(folder: string, owner: string, webId: string): Promise<void> {
+  await setAgentAccess(folder, owner, webId, ["read", "append"]);
+}
+
+/** What `acceptAhead` checked before the invite was sent, and needs to write after it. */
+export interface AheadPlan {
+  targets: string[];
+  integrator: string | null;
+}
+
+/** Every refusal that can be foreseen, before an account exists. */
+export async function planAhead(collective: Collective, owner: string): Promise<AheadPlan> {
+  return { targets: await memberReadTargets(collective, owner), integrator: await integratorTarget(collective, owner) };
+}
+
+/**
+ * The owner's half of `accept()` for someone invited by email, who has not
+ * asked yet: roster, reads, then the integrator rule. The same order as
+ * `accept`, so accepting their request later finds all of it done. `local`
+ * (the email's part before the @) names their folder when they have no nick.
+ */
+export async function acceptAhead(collective: Collective, owner: string, webId: string, local: string, plan: AheadPlan): Promise<void> {
+  await updateDocument(collective.roster, (text) => {
+    const { nicks } = parseRosterEntries(text, collective.roster, collective.group);
+    return addMemberText(text, collective.roster, collective.group, webId, nicks.get(webId) ?? uniqueNick(local, nicks.values()));
+  });
+  await grantMemberReads(plan.targets, owner, [webId]);
+  if (plan.integrator) await grantIntegrator(plan.integrator, owner, webId);
 }
 
 /** Refuse: `as:Reject` (with the reason, when given) → delete the Join. Nothing is written to the roster. */

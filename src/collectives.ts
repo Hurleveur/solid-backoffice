@@ -176,11 +176,13 @@ function collectiveCard(view: CollectiveView): string {
 function joinStep(view: CollectiveView, i: number, profile: MemberDeclaration): string {
   const { collective, state } = view;
   const joinLabel = state === "left" ? "Confirm membership" : "Ask to join";
+  // Already listed (an invitation by email accepted them ahead): only the profile line is written, no request, so no inbox is needed.
+  const needsInbox = state !== "left" && !profile.inbox;
   return step(`Join ${collective.name}`, false, `
     <p class="lead">${esc(stateLabel(state, collective.name))}</p>
-    ${profile.inbox ? "" : `<p class="meta">Create your inbox first, on <a href="${routeHref({ name: "you" })}">You</a>, so the answer has somewhere to land.</p>`}
+    ${needsInbox ? `<p class="meta">Create your inbox first, on <a href="${routeHref({ name: "you" })}">You</a>, so the answer has somewhere to land.</p>` : ""}
     <p>
-      <button id="join-${i}"${profile.inbox ? "" : " disabled"}>${joinLabel}</button>
+      <button id="join-${i}"${needsInbox ? " disabled" : ""}>${joinLabel}</button>
       <button class="ghost" data-dismiss="${esc(collective.configUrl)}">Not now</button>
     </p>`);
 }

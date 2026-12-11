@@ -40,6 +40,8 @@ export interface SetupChoices {
   agent?: string;
   /** `sc:confronter`: zero or more WebIDs, with sharing only. */
   confronters?: string[];
+  /** `integrator/` with `ideas/`, `comments/`, `links/`: the owner's rules only; members are added per WebID at invite or accept time. */
+  integrator?: boolean;
 }
 
 /** The rules a step writes, besides the owner (always Read, Write, Control). */
@@ -266,6 +268,11 @@ export function setupPlan(podUrl: string, choices: SetupChoices): PlanStep[] {
       ...folder("collective/actions/", "actions/", { agents: grants([puller, read], [confronters, edit]) }),
       ...folder("collective/briefs/", "briefs/", { agents: grants([puller, read], [confronters, edit]) }),
       ...folder("collective/principles/", "principles/", { agents: grants([puller, read], [confronters, read]) })
+    );
+  }
+  if (choices.integrator) {
+    steps.push(
+      ...["integrator/", "integrator/ideas/", "integrator/comments/", "integrator/links/"].flatMap((path) => folder(path, path, {}))
     );
   }
   steps.push(

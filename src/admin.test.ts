@@ -24,7 +24,17 @@ vi.mock("./lib/admin", async (importOriginal) => ({
   },
   deleteMessage: async (url: string) => void calls.push(`delete ${url}`),
   memberReadTargets: async () => ["targets"],
+  planAhead: async () => ({ plan: true }),
+  acceptAhead: async (_c: unknown, _o: string, webId: string, local: string) => void calls.push(`ahead ${webId} ${local}`),
   grantMemberReads: async (_t: string[], _o: string, readers: string[]) => void readers.forEach((r) => calls.push(`grant ${r}`)),
+}));
+
+const sent: string[] = [];
+let inviteAnswer: unknown = { ok: true, webId: "https://pod.example/zed/profile/card#me", pod: "https://pod.example/zed/" };
+vi.mock("./lib/invite-mail", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./lib/invite-mail")>()),
+  inviteEndpoint: async () => null,
+  sendInvite: async (_e: string, email: string) => (sent.push(email), inviteAnswer),
 }));
 
 vi.mock("./lib/relayout", () => ({
@@ -114,6 +124,54 @@ function render(): HTMLElement {
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
+
+describe("Invite by email", () => {
+  it("shows no form when the provider lists no invite endpoint", () => {
+    expect(render().querySelector("#invite-form")).toBeNull();
+  });
+
+  it("shows the form beside the link when the endpoint is listed", () => {
+    view.inviteEndpoint = "https://pod.example/invite/send";
+    const app = render();
+    expect(app.querySelector("#invite-form input[type=email]")).not.toBeNull();
+    expect(app.textContent).toContain("Send the invitation");
+  });
+
+  it("sends, then accepts ahead for the WebID the server returned", async () => {
+    view.inviteEndpoint = "https://pod.example/invite/send";
+    sent.length = 0;
+    const app = render();
+    app.querySelector<HTMLInputElement>("#invite-email")!.value = "zed@example.org";
+    app.querySelector<HTMLFormElement>("#invite-form")!.requestSubmit();
+    await tick();
+    await tick();
+    expect(sent).toEqual(["zed@example.org"]);
+    expect(calls).toContain("ahead https://pod.example/zed/profile/card#me zed");
+  });
+
+  it("writes nothing and sends nothing when the server refuses, and says why", async () => {
+    view.inviteEndpoint = "https://pod.example/invite/send";
+    inviteAnswer = { ok: false, reason: "exists", words: "zed@example.org already has an account." };
+    const app = render();
+    app.querySelector<HTMLInputElement>("#invite-email")!.value = "zed@example.org";
+    app.querySelector<HTMLFormElement>("#invite-form")!.requestSubmit();
+    await tick();
+    await tick();
+    expect(calls.some((c) => c.startsWith("ahead"))).toBe(false);
+    expect(app.querySelector("#invite-step .step-error")!.textContent).toContain("already has an account");
+    inviteAnswer = { ok: true, webId: "https://pod.example/zed/profile/card#me", pod: null };
+  });
+
+  it("refuses something that is not an address, before any call", async () => {
+    view.inviteEndpoint = "https://pod.example/invite/send";
+    sent.length = 0;
+    const app = render();
+    app.querySelector<HTMLInputElement>("#invite-email")!.value = "not an address";
+    app.querySelector<HTMLFormElement>("#invite-form")!.requestSubmit();
+    await tick();
+    expect(sent).toEqual([]);
+  });
+});
 
 describe("You run", () => {
   it("opens another message inside Pods, in words with the short type", () => {
