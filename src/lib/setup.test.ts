@@ -12,6 +12,8 @@ const present = new Set<string>();
 const acls = new Map<string, Rules>();
 let failAt: string | null = null;
 let running: unknown = null;
+/** The `ldp:inbox` the owner's profile names. */
+let inbox: string | null = null;
 const listings = new Map<string, string[]>();
 
 function step(name: string): void {
@@ -68,6 +70,11 @@ const served = new Map<string, string>();
 vi.mock("./collective", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./collective")>()),
   findRunCollective: async () => running,
+  readOwnProfile: async () => ({ name: null, memberOf: [], delegates: [], inbox }),
+  updateOwnProfile: async () => {
+    step("profile inbox");
+    inbox = POD + "inbox/";
+  },
 }));
 
 const setup = await import("./setup");
@@ -88,6 +95,7 @@ beforeEach(() => {
   acls.clear();
   failAt = null;
   running = null;
+  inbox = null;
 });
 
 describe("buildCollectiveTtl", () => {
@@ -180,6 +188,7 @@ describe("setUpCollective", () => {
     "create collective/guide/README.md",
     "create collective.ttl",
     "rules collective.ttl",
+    "profile inbox",
   ];
 
   it("writes in the pinned order, with sharing", async () => {
@@ -201,6 +210,7 @@ describe("setUpCollective", () => {
       "create collective/guide/README.md",
       "create collective.ttl",
       "rules collective.ttl",
+      "profile inbox",
     ]);
     expect(acls.get(POD + "collective/")).toEqual({ agents: [], public: [], authenticated: [] });
   });
@@ -268,6 +278,18 @@ describe("setUpCollective", () => {
     expect(calls.length).toBeGreaterThan(0);
   });
 
+  it("names the inbox in the owner's profile last, and keeps one already named", async () => {
+    failAt = "profile inbox";
+    await expect(setup.setUpCollective(POD, OWNER, ONLY)).rejects.toThrow(/failed/);
+    expect(acls.get(POD + "collective.ttl")?.public).toEqual(["read"]); // the collective itself is whole
+    failAt = null;
+    inbox = "https://pod.example/elsewhere/inbox/";
+    const before = calls.length;
+    await setup.setUpCollective(POD, OWNER, ONLY);
+    expect(calls.length).toBe(before);
+    expect(inbox).toBe("https://pod.example/elsewhere/inbox/");
+  });
+
   it("validates before any write", async () => {
     await expect(setup.setUpCollective(POD, OWNER, { ...SHARING, slug: "Bad Name" })).rejects.toThrow();
     expect(calls).toEqual([]);
@@ -294,7 +316,7 @@ describe("a set-up left half-done", () => {
     expect(setup.choicesFrom(only)).toEqual({ ...ONLY, description: "D" });
   });
 
-  it("is unfinished until collective.ttl is public, and finishing writes only that rule", async () => {
+  it("is unfinished until collective.ttl is public, and finishing writes only that rule and the profile's inbox", async () => {
     failAt = `rules ${ENTRY}`;
     await expect(setup.setUpCollective(POD, OWNER, SHARING)).rejects.toThrow(/failed/);
     const ttl = setup.buildCollectiveTtl(SHARING, POD);
@@ -307,7 +329,7 @@ describe("a set-up left half-done", () => {
     const before = calls.length;
     const seen: import("./setup").SetupProgress[] = [];
     await setup.finishSetUp(c, OWNER, (p) => seen.push(p));
-    expect(calls.slice(before)).toEqual([`rules ${ENTRY}`]);
+    expect(calls.slice(before)).toEqual([`rules ${ENTRY}`, "profile inbox"]);
     expect(await setup.isSetUp(c, OWNER)).toBe(true);
     expect(setup.setUpLine(c.name, seen)).toBe('Maps "of" Making is set up: 8 folders, their rules, collective.ttl public.');
   });

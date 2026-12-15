@@ -8,7 +8,7 @@ vi.mock("../../src/lib/auth", () => ({
 }));
 
 const { setUpCollective, collectiveIri } = await import("../../src/lib/setup");
-const { loadCollective, sendToInbox, buildJoin, profileEdits, updateOwnProfile } = await import("../../src/lib/collective");
+const { loadCollective, readOwnProfile, sendToInbox, buildJoin, profileEdits, updateOwnProfile } = await import("../../src/lib/collective");
 const admin = await import("../../src/lib/admin");
 const { turnOnSharing } = await import("../../src/lib/sharing-setup");
 const { shareFolder } = await import("../../src/lib/sharing");
@@ -46,6 +46,7 @@ describe("setting up a collective (fresh pod)", () => {
 
     await use(owner);
     await setUpCollective(owner.pod, owner.webId, choices);
+    expect((await readOwnProfile(owner.webId)).inbox).toBe(owner.pod + "inbox/");
     await admit(owner, applicant, "setupco"); // must not throw an acl-inherited error
 
     const members = owner.pod + "collective/members.ttl";

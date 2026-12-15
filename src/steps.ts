@@ -47,6 +47,9 @@ export function stateLabel(state: MembershipState, name: string): string {
   }
 }
 
+/** Beside a request to join, when the profile names no inbox: the same click sets it up (`ensureInbox`). */
+export const INBOX_NOTE = `<p class="meta">This also sets up your inbox, where collectives answer you. Anyone signed in can leave you a message there, but not read the others.</p>`;
+
 /** What a pending person reads once the collective answered no (the answer is in their inbox). */
 export function answerLabel(answer: Answer, name: string): string {
   const on = answer.published ? ` on ${new Date(answer.published).toLocaleDateString()}` : "";
