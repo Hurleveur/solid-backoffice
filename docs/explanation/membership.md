@@ -76,6 +76,14 @@ name and creates their inbox without asking: both are needed before any
 request, and neither grants anything. Asking to join stays a click, because
 it is the person saying yes to one collective.
 
+An account made elsewhere (in mom-home, or on another provider) often has no
+inbox. Asking to join then sets one up first, and the screen says so beside
+the button: the inbox, its rules and its line in the profile, then
+`org:memberOf`, then the request. If the inbox cannot be made, nothing is
+declared or sent. The request itself goes to the collective's inbox; yours
+is only where the answer arrives, so nobody is asked to make one before they
+need it. You still offers it as an optional step.
+
 Someone with a Solid account elsewhere chooses "I already have a Solid
 account" and signs in with their provider. Our provider is the default at
 sign-in; others are typed in.

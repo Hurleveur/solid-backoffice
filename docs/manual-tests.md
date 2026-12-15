@@ -702,6 +702,26 @@ member through the new flow.
    one block, its spacing kept, scrolled sideways on a phone; headings and
    paragraphs spaced. Both themes.
 
+## Asking to join without an inbox
+
+Not yet run. An account made in mom-home (no `inbox/`, nothing in the profile
+about one) and a collective's invitation link.
+
+1. You: "Your inbox" reads Optional and is folded; with a name set, the
+   avatar has no dot.
+2. Open the invitation: "Ask to join" can be clicked, and a line says it also
+   sets up your inbox. Click it. In Pods, `inbox/` exists (anyone signed in
+   can add, only you read) and `profile/card` holds `ldp:inbox` and
+   `org:memberOf`.
+3. On the collective's side the request says "Has an inbox for the answer".
+   Accept it: the answer is in the new member's `inbox/`.
+4. An account that already has an inbox: no line beside the button, and its
+   `inbox/` and rules are unchanged after asking.
+5. An account that declares the collective but has no inbox (pending): "Send
+   the request again" sets it up too.
+6. A new account sets up a collective: its `profile/card` then names
+   `inbox/`, and You shows the inbox as Done.
+
 ## Set up a collective · the collective/ layout
 
 Not yet run. On backoffice.nicolasdb.eu, two throwaway accounts with no
