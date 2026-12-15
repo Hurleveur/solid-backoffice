@@ -73,4 +73,13 @@ describe("the integrator/ folder, with a member accepted ahead", () => {
     expect(del.status).toBe(403);
     expect((await current.fetch(created)).status).toBe(200);
   });
+
+  it("takes the folder back when the member is removed: no more reading, no more adding", async () => {
+    await actAs("ideas");
+    const c = await loadCollective(pod + "config.ttl");
+    await admin.removeMember(c, cast.ideas.webId, { webId: cast.ines.webId, profile: null, problem: null });
+    await actAs("ines");
+    expect((await current.fetch(created)).status).toBe(403);
+    expect((await post(ideas)).status).toBe(403);
+  });
 });

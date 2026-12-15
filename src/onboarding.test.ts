@@ -306,6 +306,26 @@ describe("slice A — the member's side of the handshake", () => {
     expect(app.textContent).not.toContain("You run");
   });
 
+  it("never shows a form before it works, however slow the provider is", async () => {
+    sessionStorage.clear();
+    const { discoverOidcIssuer } = await import("./lib/auth");
+    const usual = vi.mocked(discoverOidcIssuer).getMockImplementation()!;
+    const answers: ((issuer: string) => void)[] = [];
+    vi.mocked(discoverOidcIssuer).mockImplementation(() => new Promise((r) => void answers.push(r)));
+    window.history.replaceState(null, "", "/#/c");
+    const app = document.createElement("div");
+    document.body.replaceChildren(app);
+    const done = renderMembership(app, WEBID, POD, () => {});
+    await new Promise((r) => setTimeout(r, 20));
+    const early = app.querySelector("#find-form");
+    vi.mocked(discoverOidcIssuer).mockImplementation(usual);
+    expect(answers.length).toBeGreaterThan(0);
+    answers.forEach((a) => a("https://pod.example/"));
+    await done;
+    expect(early).toBeNull();
+    expect(app.querySelector("#find-form")).not.toBeNull();
+  });
+
   it("confirms a membership the collective already listed, without asking again", async () => {
     profile.inbox = POD + "inbox/";
     listed = true;
@@ -334,11 +354,17 @@ describe("slice A — the member's side of the handshake", () => {
     };
     it("links to the provider's board, told which collective, once joined", async () => {
       board = "https://ideas.pod.example/";
+      inboxFolderExists = true; // `exists`, whatever the address: the ideas folder here
       const a = [...(await joined()).querySelectorAll<HTMLAnchorElement>("a")].find((x) => x.textContent === "Open the ideas board");
       expect(a?.getAttribute("href")).toBe(`https://ideas.pod.example/?collective=${encodeURIComponent(COLLECTIVE.configUrl)}`);
     });
     it("is absent when the provider lists no apps.integrator", async () => {
       board = null;
+      expect((await joined()).textContent).not.toContain("Open the ideas board");
+    });
+    it("is absent when the collective has no ideas folder", async () => {
+      board = "https://ideas.pod.example/";
+      inboxFolderExists = false;
       expect((await joined()).textContent).not.toContain("Open the ideas board");
     });
     it("is absent before joining", async () => {

@@ -43,7 +43,8 @@ tab has "Invite by email" beside the link. It sends one mail with a link to
 choose a password, and the provider makes the account and pod. The
 backoffice then lists the person and gives them Read on the roster and the
 folders members read, and, if the collective has `integrator/`, Read and
-Append there (the folder of HyperActive, the Hypers ideas board). They still press "Join" themselves after signing in. An
+Append there (the folder of HyperActive, the Hypers ideas board). They still press "Join" themselves after signing in. Their short name, which
+members can see, is made from the part of the address before the @. An
 address that already has an account is told so: send the link instead.
 
 ## The collective's own welcome words (optional)

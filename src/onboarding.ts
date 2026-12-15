@@ -44,7 +44,7 @@ import { forgetAgents } from "./agents-view";
 import { bindMember, renderMemberView, loadRoster } from "./member";
 import { currentRoute, isPlaces, onRouteChange, replaceRoute, type Route } from "./router";
 import { forgetPlaces, mountPlaces, placesFrame, showPlaces, type Group } from "./places";
-import { answerFrom, readInboxAt, readRoster, type Answer } from "./lib/admin";
+import { answerFrom, integratorFolder, readInboxAt, readRoster, type Answer } from "./lib/admin";
 import { bindShell, renderShell, tabsFor } from "./shell";
 import { declared } from "./steps";
 
@@ -175,7 +175,7 @@ export async function load(webId: string, podUrl: string): Promise<Loaded> {
         published,
         alsoSharedWith: [],
         answer: null,
-        integrator: await integrator,
+        integrator: await boardFor(collective, integrator),
       };
     })
   );
@@ -271,6 +271,8 @@ export async function renderMembership(
   };
   stopRouting ??= onRouteChange(() => renderMembership(app, webId, podUrl, onLogout, true));
   const mine = ++renderCount;
+  // Read beside the pods: nothing may wait between putting a screen up and binding its buttons.
+  const accountPage = accountPageOf(webId);
 
   const newcomer = takeNewcomer(webId);
   if (newcomer) {
@@ -284,7 +286,7 @@ export async function renderMembership(
   }
 
   const draw = async (data: Loaded, rosters: Map<string, Roster>, quiet: boolean): Promise<void> => {
-    const screen = await compose(app, data, rosters, webId, podUrl, rerender);
+    const [screen, account] = await Promise.all([compose(app, data, rosters, webId, podUrl, rerender), accountPage]);
     if (mine !== renderCount) return;
     if (data.profile.name) identities.remember({ webId, name: data.profile.name });
     const html = renderShell({ webId, name: data.profile.name, tabs: screen.tabs, todo: youTodo(data.profile), body: screen.body });
@@ -292,7 +294,7 @@ export async function renderMembership(
     const focused = quiet ? document.activeElement?.id : undefined;
     app.innerHTML = html;
     drawn = html;
-    bindShell(app, logout, switchWebId, await accountPageOf(webId));
+    bindShell(app, logout, switchWebId, account);
     screen.bind();
     if (!quiet) focusView(app);
     else if (focused) document.getElementById(focused)?.focus();
@@ -438,7 +440,8 @@ function agentNames(data: Loaded): Map<string, string> {
  * The collectives whose members the permissions panel offers as chips, one
  * WebID each (ADR 006 §2). Someone is "left" when the roster keeps their
  * short name but no longer lists them (a removal), or, for the collective
- * you run, when their own profile no longer declares it. A roster you cannot
+ * you run, when their own profile does not declare it (they left, or were
+ * invited by email and have not joined yet). A roster you cannot
  * read gives no chips; nothing is guessed.
  */
 async function groupsOf(data: Loaded, names: Map<string, string>): Promise<Group[]> {
@@ -464,7 +467,7 @@ async function groupsOf(data: Loaded, names: Map<string, string>): Promise<Group
       left: [
         ...[...nicks.keys()].filter((w) => !listed.has(w)),
         ...leftOwnSide,
-      ].map((webId) => ({ webId, label: label(webId) })),
+      ].map((webId) => ({ webId, label: label(webId), ...(leftOwnSide.has(webId) ? { listed: true } : {}) })),
     });
   });
   return groups;
@@ -482,6 +485,12 @@ async function accountPageOf(webId: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** The board, when you can open this collective's ideas folder: without it the board has nothing to show. */
+async function boardFor(collective: Collective, board: Promise<string | null>): Promise<string | null> {
+  const address = await board;
+  return address && (await exists(integratorFolder(collective)).catch(() => false)) ? address : null;
 }
 
 /** Where the provider's ideas board is, or null for any reason: a button that is missing is better than a broken view. */

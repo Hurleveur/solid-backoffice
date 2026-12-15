@@ -5,7 +5,7 @@ import { parseDescriptor } from "./provider";
 vi.mock("./auth", () => ({ discoverOidcIssuer: vi.fn() }));
 
 /** The contract (solid-css-overlay docs/adr-drafts/invite-by-email.md): POST {email, collective}, credentials include; 201 {webId, pod}, 400 {error}, 401, 403, 409 {error:"exists"}, 429. */
-const ENDPOINT = "https://pod.example/invite/send";
+const ENDPOINT = "https://pod.example/.account/invite/";
 const COLLECTIVE = "https://pod.example/club/collective.ttl";
 const answer = (status: number, body?: unknown) => vi.fn(async () => new Response(body === undefined ? null : JSON.stringify(body), { status }));
 
@@ -25,12 +25,14 @@ describe("sendInvite", () => {
   });
 
   it.each([
-    [400, { error: "invalid email" }, "bad", /invalid email/],
+    [400, { error: "email" }, "bad", /address cannot be invited/],
+    [400, { error: "collective" }, "bad", /collective's address/],
     [401, undefined, "sign-in", /Sign in/],
     [403, undefined, "not-yours", /does not own the pod/],
     [409, { error: "exists" }, "exists", /a@b\.co already has an account/],
     [429, undefined, "later", /Too many invitations/],
-    [500, undefined, "other", /answered 500/],
+    [500, { error: "failed" }, "other", /answered 500.*Send it again/],
+    [502, { error: "mail" }, "other", /mail to a@b\.co could not be sent/],
   ] as const)("%i: says it in plain words and fails", async (status, body, reason, words) => {
     const r = await sendInvite(ENDPOINT, "a@b.co", COLLECTIVE, answer(status, body));
     expect(r).toMatchObject({ ok: false, reason });

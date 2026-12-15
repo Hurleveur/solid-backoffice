@@ -1,5 +1,5 @@
 /**
- * Invite by email — **provider-specific** (solid-css-overlay's `/invite/send`,
+ * Invite by email — **provider-specific** (solid-css-overlay's `/.account/invite/`,
  * contract in solid-css-overlay `docs/adr-drafts/invite-by-email.md`). Detected, not listed: it
  * is offered only when the issuer's `/.well-known/css/provider.json` lists
  * `invite.endpoint` and this app is on the issuer's site (so the account
@@ -36,7 +36,9 @@ export type InviteResult =
 export function inviteWords(status: number, email: string, detail?: string): string {
   switch (status) {
     case 400:
-      return detail ? `The invitation was refused: ${detail}` : "That address cannot be invited. Check it and try again.";
+      return detail === "collective"
+        ? "The server does not recognise this collective's address, so nothing was sent."
+        : "That address cannot be invited. Check it and try again.";
     case 401:
       return "Sign in to the collective's own account to invite by email: the server does not see it signed in.";
     case 403:
@@ -46,7 +48,10 @@ export function inviteWords(status: number, email: string, detail?: string): str
     case 429:
       return "Too many invitations from this collective this hour. Try again later.";
     default:
-      return `The server answered ${status}. Nothing was changed.`;
+      // The account may exist already: the server picks up there when the same address is sent again.
+      return detail === "mail"
+        ? `The mail to ${email} could not be sent. Try again later: the server picks up where it stopped.`
+        : `The server answered ${status}, so the invitation may be half made. Send it again: the server picks up where it stopped.`;
   }
 }
 
@@ -66,7 +71,7 @@ export async function sendInvite(
       body: JSON.stringify({ email, collective }),
     });
   } catch {
-    return { ok: false, reason: "other", words: "The server could not be reached. Nothing was sent." };
+    return { ok: false, reason: "other", words: "No answer from the server, so the invitation may or may not have been sent. Try again: if it says they already have an account, send them the invitation link." };
   }
   const body = (await res.json().catch(() => null)) as { webId?: unknown; pod?: unknown; error?: unknown } | null;
   if (res.status === 201 && typeof body?.webId === "string") {

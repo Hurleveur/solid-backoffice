@@ -23,6 +23,9 @@ import {
   readersOf,
   removeMember,
   deleteMessage,
+  grantIntegrator,
+  IDEAS,
+  integratorFolder,
   requestFlags,
   suggestNick,
   type InboxMessage,
@@ -315,7 +318,7 @@ function renderMember(member: MemberView, i: number, collective: Collective, own
             ? `<span class="meta">Cannot read the roster yet: accepting was not finished.</span>
                <button class="ghost small" data-grant="${i}">Let them read it</button>`
             : member.missing.length
-              ? `<span class="meta">They or their agents cannot read ${member.missing.map((m) => `<code>${esc(m)}</code>`).join(", ")} yet.</span>
+              ? `<span class="meta">They or their agents cannot use ${member.missing.map((m) => `<code>${esc(m)}</code>`).join(", ")} yet.</span>
                  <button class="ghost small" data-grant="${i}">Let them read it</button>`
               : ""
         }
@@ -474,7 +477,7 @@ function inviteStep(collective: Collective): string {
           </div>
           <button type="submit">Send the invitation</button>
         </div>
-        <p class="hint">They get one mail with a link to choose a password, and an account and a pod made for them. ${esc(collective.name)} lists them as a member at once; joining stays their own press.</p>
+        <p class="hint">They get one mail with a link to choose a password, and an account and a pod made for them. ${esc(collective.name)} lists them as a member at once, under a short name made from the part before the @, which members can see. Joining stays their own press.</p>
       </form>
       <p class="step-error error" role="alert" hidden></p>
     </section>`;
@@ -484,7 +487,7 @@ function inviteStep(collective: Collective): string {
  * Everything foreseeable is checked before the mail goes (rules on the
  * folders, the roster), because an account cannot be made twice. Then the
  * server, then the owner's half of accepting. A failure after the server
- * said yes names who was invited: accepting their request finishes it.
+ * said yes names who was invited, and how to finish it from the members list.
  */
 async function inviteByEmail(view: RunView, email: string): Promise<string> {
   const { collective, owner } = view;
@@ -499,7 +502,7 @@ async function inviteByEmail(view: RunView, email: string): Promise<string> {
     await acceptAhead(collective, owner, result.webId, address.split("@")[0], plan);
   } catch (err) {
     throw new Error(
-      `${address} was invited (${result.webId}), but giving them access stopped: ${describePodError(err)} Accept their request when it arrives: that finishes it.`
+      `${address} was invited (${result.webId}), but giving them access stopped: ${describePodError(err)} Reload this page: if they are in the members list, "Let them read it" on their row finishes it. If not, send them the invitation link.`
     );
   }
   return `Invitation sent to ${address}.`;
@@ -822,8 +825,9 @@ export function bindRun(app: HTMLElement, view: RunView, rerender: () => void): 
     const name = request.person.profile?.name ?? request.person.webId;
     bindForm(app, `#accept-${i}`, async (form) => {
       const nick = (form.elements.namedItem("nick") as HTMLInputElement).value.trim();
-      const { answered } = await accept(collective, owner, request.message, request.person, nick);
+      const { answered, ideasSkipped } = await accept(collective, owner, request.message, request.person, nick);
       announce(`${name} is now a member.`);
+      if (ideasSkipped) toast(`${name} cannot use the ideas folder: integrator/ has no access rules of its own.`);
       if (!answered) toast(`${name} has no inbox: tell them another way.`);
     }, rerender);
 
@@ -848,6 +852,8 @@ export function bindRun(app: HTMLElement, view: RunView, rerender: () => void): 
       button.textContent = `Granting… 0 of ${total}`;
       announce(`Granting read access: ${total} steps.`);
       await grantMemberReads(targets, owner, readers, (done) => step(done, total));
+      // Only when they lack it: granting again would take back more than Read and Append given by hand.
+      if (member.missing.includes(IDEAS)) await grantIntegrator(integratorFolder(collective), owner, member.webId);
       announce("Access granted.");
     }, rerender);
   });
