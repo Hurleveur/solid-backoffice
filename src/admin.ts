@@ -111,7 +111,7 @@ export async function loadRun(collective: Collective, owner: string, podUrl?: st
   // Cheap (the rules of one file); unknown counts as finished, never as a step to redo.
   const setUp = isSetUp(collective, owner).catch(() => true);
   const base = inviteBase(owner);
-  const mailEndpoint = inviteEndpoint(owner, window.location.origin);
+  const mailEndpoint = inviteEndpoint(owner);
 
   let members: MemberView[] = [];
   let nicks = new Map<string, string>();

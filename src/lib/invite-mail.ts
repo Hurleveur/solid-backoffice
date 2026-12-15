@@ -19,10 +19,10 @@ export function inviteOffer(issuer: string, descriptor: Descriptor | null, appOr
 }
 
 /** The invite endpoint for a collective's owner, or null for any reason. */
-export async function inviteEndpoint(owner: string, appOrigin: string): Promise<string | null> {
+export async function inviteEndpoint(owner: string): Promise<string | null> {
   try {
     const issuer = await discoverOidcIssuer(owner);
-    return inviteOffer(issuer, await readDescriptor(issuer), appOrigin);
+    return inviteOffer(issuer, await readDescriptor(issuer), window.location.origin);
   } catch {
     return null;
   }
