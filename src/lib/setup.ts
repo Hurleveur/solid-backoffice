@@ -9,7 +9,9 @@
  *   it, so nothing ever follows the pod root's rules; `collective.ttl` is
  *   written last, and made public at once: discovery (`findRunCollective`)
  *   flips the moment it exists. The order is `setupPlan`'s, pinned in
- *   `setup.test.ts`.
+ *   `setup.test.ts`. The account's profile names `inbox/` after all that: the
+ *   collective works without it (`collective.ttl` names the same inbox), so
+ *   a profile that cannot be written never holds the collective back.
  * - IDEMPOTENT. Run again after a failure, it finishes what is missing: a
  *   file is created only where there is none (`If-None-Match: *`), and rules
  *   that exist are added to, never replaced (an existing `inbox/` keeps
@@ -24,6 +26,7 @@ import { createOnly, followedBy, listFolder, type FileError } from "./files";
 import { agentName } from "./agents";
 import { ensureContainer, exists } from "./pod";
 import { findRunCollective, type Collective } from "./collective";
+import { advertiseInbox } from "./newcomer";
 import { NS } from "./vocab";
 
 /** What the person chose on the set-up form. */
@@ -54,6 +57,8 @@ export interface Rules {
 export type PlanStep =
   | { kind: "container"; url: string; label: string }
   | { kind: "file"; url: string; label: string; body: string; contentType: string }
+  /** The owner's profile names the inbox at `url`, unless it names one. */
+  | { kind: "profile"; url: string; label: string }
   | {
       kind: "rules";
       url: string;
@@ -311,7 +316,11 @@ export async function setUpCollective(
   choices: SetupChoices,
   onProgress?: (p: SetupProgress) => void
 ): Promise<void> {
-  const plan = setupPlan(podUrl, choices);
+  // Not in `setupPlan`: moving a collective and turning sharing on reuse it, and neither is about the owner's profile.
+  const plan: PlanStep[] = [
+    ...setupPlan(podUrl, choices),
+    { kind: "profile", url: new URL("inbox/", podUrl).href, label: "Name the inbox in your profile" },
+  ];
   const existing = await findRunCollective(podUrl);
   if (existing) {
     const same = existing.configUrl === new URL("collective.ttl", podUrl).href && existing.group === collectiveIri(podUrl, choices.slug);
@@ -339,6 +348,8 @@ export async function runPlan(
         if ((err as FileError).code !== "exists") throw err;
         changed = false;
       }
+    } else if (step.kind === "profile") {
+      changed = await advertiseInbox(owner, step.url);
     } else {
       changed = await addRules(step.url, podUrl, owner, step.rules, step.keepFollowed ?? false);
     }

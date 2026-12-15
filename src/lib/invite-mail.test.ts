@@ -4,7 +4,7 @@ import { parseDescriptor } from "./provider";
 
 vi.mock("./auth", () => ({ discoverOidcIssuer: vi.fn() }));
 
-/** The contract (hyperscope docs/plans/integrator.md): POST {email, collective}, credentials include; 201 {webId, pod}, 400 {error}, 401, 403, 409 {error:"exists"}, 429. */
+/** The contract (solid-css-overlay docs/adr-drafts/invite-by-email.md): POST {email, collective}, credentials include; 201 {webId, pod}, 400 {error}, 401, 403, 409 {error:"exists"}, 429. */
 const ENDPOINT = "https://pod.example/invite/send";
 const COLLECTIVE = "https://pod.example/club/collective.ttl";
 const answer = (status: number, body?: unknown) => vi.fn(async () => new Response(body === undefined ? null : JSON.stringify(body), { status }));

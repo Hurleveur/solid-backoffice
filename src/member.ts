@@ -24,13 +24,14 @@ import { restoreRules, shareFolder, shareable, shareableFolders, stopPlan, stopS
 import { presetOf, type AccessRules } from "./lib/acl";
 import { chooseFolder } from "./lib/shared-folders";
 import { followMove } from "./lib/follow-move";
+import { ensureInbox } from "./lib/newcomer";
 import { accessSentence } from "./access-panel";
 import { buildAnnounce, buildJoin, buildUndoAnnounce, profileEdits, sendToInbox, updateOwnProfile, type Collective } from "./lib/collective";
 import { deleteMessage, readPerson, readRoster } from "./lib/admin";
 import { announce } from "./ui/a11y";
 import { esc, toast } from "./ui/patterns";
 import { bindButton, run, stepProgress } from "./bind";
-import { answerLabel, answerPill, bindCopy, collectiveHead, copyable, stateLabel, statePill } from "./steps";
+import { answerLabel, answerPill, bindCopy, collectiveHead, copyable, INBOX_NOTE, stateLabel, statePill } from "./steps";
 import { trimAddress } from "./ui/address";
 import type { CollectiveView, ViewContext } from "./onboarding";
 
@@ -245,7 +246,7 @@ export function ideasBoardLink(view: Pick<CollectiveView, "integrator" | "collec
   return url.href;
 }
 
-export function renderMemberView(view: CollectiveView, i: number, roster: RosterMember[] | null, webId: string, podUrl: string): string {
+export function renderMemberView(view: CollectiveView, i: number, roster: RosterMember[] | null, webId: string, podUrl: string, hasInbox = true): string {
   const { collective, state, published, answer, folderUrl } = view;
   const name = esc(collective.name);
   const nick = roster?.find((m) => m.webId === webId)?.nick ?? null;
@@ -312,6 +313,7 @@ export function renderMemberView(view: CollectiveView, i: number, roster: Roster
         ${state === "pending" ? `<button id="resend-${i}" class="ghost">${answer ? "Ask again" : "Send the request again"}</button>` : ""}
         <button id="leave-${i}" class="ghost">${answer ? "Take it out of my profile" : `Leave ${name}`}</button>
       </p>
+      ${state === "pending" && !hasInbox ? INBOX_NOTE : ""}
       ${collective.movedFrom && (state === "member" || state === "pending") ? `<p class="meta">${name} has a new address. Your profile still uses the old one.</p>` : ""}
       <p class="meta">
         Leaving takes the line out of your profile. What ${name} already
@@ -345,6 +347,7 @@ export function bindMember(app: HTMLElement, view: CollectiveView, i: number, ct
   const resend = app.querySelector<HTMLButtonElement>(`#resend-${i}`);
   if (resend) {
     bindButton(resend, async () => {
+      await ensureInbox(webId, ctx.podUrl);
       // The old answer goes first: left in the inbox, it would still read as the answer.
       if (view.answer) await deleteMessage(view.answer.url);
       await sendToInbox(collective.inbox, buildJoin(webId, collective.group, profile.name));

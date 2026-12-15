@@ -19,6 +19,7 @@ import {
   type Collective,
   type MemberDeclaration,
 } from "./lib/collective";
+import { ensureInbox } from "./lib/newcomer";
 import { announce } from "./ui/a11y";
 import { esc, renderError, toast } from "./ui/patterns";
 import { bindButton, bindForm } from "./bind";
@@ -26,7 +27,7 @@ import { bindFinishMove, finishMoveStep, runSummary, type RunView } from "./admi
 import { bindSetup, renderSetupStep } from "./setup-view";
 import { collectiveFromInput, pendingInvite, setInvite } from "./invite";
 import { routeHref } from "./router";
-import { answerLabel, answerPill, declared, stateLabel, statePill, step } from "./steps";
+import { answerLabel, answerPill, declared, INBOX_NOTE, stateLabel, statePill, step } from "./steps";
 import type { CollectiveView, Loaded, ViewContext } from "./onboarding";
 
 export function renderCollectivesView(data: Loaded): string {
@@ -114,6 +115,9 @@ export function bindCollectives(app: HTMLElement, data: Loaded, ctx: ViewContext
     if (!join) return;
     const { collective } = view;
     bindButton(join, async () => {
+      // The inbox before anything: if it cannot be made, nothing is declared or sent.
+      // Already listed: no request goes out, so no answer needs an inbox.
+      if (view.state !== "left") await ensureInbox(webId, ctx.podUrl);
       // Profile first: if the message then fails, the screen shows the
       // request as pending and offers to send it again. The other order
       // would leave the collective holding a request the profile denies.
@@ -181,9 +185,9 @@ function joinStep(view: CollectiveView, i: number, profile: MemberDeclaration): 
   const needsInbox = state !== "left" && !profile.inbox;
   return step(`Join ${collective.name}`, false, `
     <p class="lead">${esc(stateLabel(state, collective.name))}</p>
-    ${needsInbox ? `<p class="meta">Create your inbox first, on <a href="${routeHref({ name: "you" })}">You</a>, so the answer has somewhere to land.</p>` : ""}
+    ${needsInbox ? INBOX_NOTE : ""}
     <p>
-      <button id="join-${i}"${needsInbox ? " disabled" : ""}>${joinLabel}</button>
+      <button id="join-${i}">${joinLabel}</button>
       <button class="ghost" data-dismiss="${esc(collective.configUrl)}">Not now</button>
     </p>`);
 }

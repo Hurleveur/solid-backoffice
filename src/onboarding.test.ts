@@ -26,6 +26,8 @@ let board: string | null = null;
 let agentGrants: { webId: string; modes: string[] }[] = [];
 let failInbox = false;
 let inboxFolderExists = false;
+/** Making a folder is refused, as on a pod this account may not write. */
+let failFolder = false;
 let configStatus: number | null = null;
 let runs: typeof COLLECTIVE | null = null;
 /** What readRoster returns to this member; null: it refuses (not a member yet). */
@@ -67,7 +69,10 @@ vi.mock("./lib/provider", async (importOriginal) => ({
   readDescriptor: async () => ({ account: "https://pod.example/.account/", integrator: board }),
 }));
 vi.mock("./lib/pod", () => ({
-  ensureContainer: async (url: string) => void calls.push(`ensure ${url}`),
+  ensureContainer: async (url: string) => {
+    if (failFolder) throw new Error(`Could not create ${url} (403).`);
+    calls.push(`ensure ${url}`);
+  },
   exists: async () => inboxFolderExists,
   describePodError: (err: unknown) => (err instanceof Error ? err.message : String(err)),
   isAuthError: () => false,
@@ -199,6 +204,7 @@ beforeEach(() => {
   rosterEntries = [];
   agentGrants = [];
   failInbox = false;
+  failFolder = false;
   inboxFolderExists = false;
   configStatus = null;
   runs = null;
@@ -400,9 +406,35 @@ describe("slice A — the member's side of the handshake", () => {
     expect(app.textContent).toContain("works only on this computer");
   });
 
-  it("will not send a join request before there is an inbox for the answer", async () => {
+  it("sets up a missing inbox on the way to joining: inbox, then profile, then request", async () => {
     const app = await render();
-    expect(app.querySelector<HTMLButtonElement>("#join-0")!.disabled).toBe(true);
+    expect(app.querySelector<HTMLButtonElement>("#join-0")!.disabled).toBe(false);
+    expect(app.textContent).toContain("This also sets up your inbox");
+    await click(app, "#join-0");
+    expect(calls).toEqual([
+      `ensure ${POD}inbox/`,
+      `acl ${POD}inbox/ authenticated append`,
+      "profile edit", // the inbox, named once it is open
+      "profile edit", // the membership
+      "inbox Join",
+    ]);
+  });
+
+  it("declares and sends nothing when the inbox cannot be made", async () => {
+    failFolder = true;
+    const app = await render();
+    await click(app, "#join-0");
+    expect(app.querySelector<HTMLElement>(".step-error:not([hidden])")!.textContent).toMatch(/Could not create .*inbox\/ \(403\)/);
+    expect(calls).toEqual([]);
+    expect(app.querySelector<HTMLButtonElement>("#join-0")!.disabled).toBe(false);
+  });
+
+  it("sets up a missing inbox when a pending request is sent again", async () => {
+    profile.memberOf = [COLLECTIVE.group];
+    const app = await render(tab(COLLECTIVE));
+    expect(app.textContent).toContain("This also sets up your inbox");
+    await click(app, "#resend-0");
+    expect(calls).toEqual([`ensure ${POD}inbox/`, `acl ${POD}inbox/ authenticated append`, "profile edit", "inbox Join"]);
   });
 
   it("creates the inbox, opens it to signed-in agents, and only then advertises it", async () => {
@@ -418,6 +450,7 @@ describe("slice A — the member's side of the handshake", () => {
   it("joins by declaring in the profile first, then sending the request", async () => {
     profile.inbox = POD + "inbox/";
     const app = await render();
+    expect(app.textContent).not.toContain("This also sets up your inbox");
     await click(app, "#join-0");
     expect(calls).toEqual(["profile edit", "inbox Join"]);
   });
@@ -662,11 +695,12 @@ describe("layout A — tabs", () => {
     expect(sessionStorage.getItem("solid-backoffice.invite")).toBeNull();
   });
 
-  it("puts a dot on the avatar while your name or inbox is missing", async () => {
+  it("puts a dot on the avatar while your name is missing, not for a missing inbox", async () => {
+    profile.name = null;
     let app = await render("#/c");
     expect(app.querySelector(".avatar-dot")).not.toBeNull();
     expect(app.querySelector(".account-pop")!.textContent).toContain("1 to do");
-    profile.inbox = POD + "inbox/";
+    profile.name = "Neil";
     app = await render("#/c");
     expect(app.querySelector(".avatar-dot")).toBeNull();
   });

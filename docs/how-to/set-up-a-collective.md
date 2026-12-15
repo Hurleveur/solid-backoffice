@@ -13,7 +13,8 @@ not asked here: they are designated later, and a `collective.ttl` that
 already names some keeps them. One click writes `inbox/`, `collective/`,
 `collective/members.ttl`, `collective/guide/` and, with sharing, the
 pipeline's folders, each with its rules (solid-kit ADR 006 §10), and
-`collective.ttl` last, public. Interrupted, it offers "Finish setting up",
+`collective.ttl`, public; then the account's profile names `inbox/`, unless
+it already names an inbox. Interrupted, it offers "Finish setting up",
 which writes only what is missing. What ends up where:
 [the pod tree](../reference/collective-files.md#the-pod-tree).
 

@@ -702,6 +702,31 @@ member through the new flow.
    one block, its spacing kept, scrolled sideways on a phone; headings and
    paragraphs spaced. Both themes.
 
+## Asking to join without an inbox
+
+An account made in mom-home (no `inbox/`, nothing in the profile
+about one) and a collective's invitation link.
+
+1. You: "Your inbox" reads Optional and is folded; with a name set, the
+   avatar has no dot.
+2. Open the invitation: "Ask to join" can be clicked, and a line says it also
+   sets up your inbox. Click it. In Pods, `inbox/` exists (anyone signed in
+   can add, only you read) and `profile/card` holds `ldp:inbox` and
+   `org:memberOf`.
+3. On the collective's side the request says "Has an inbox for the answer".
+   Accept it: the answer is in the new member's `inbox/`.
+4. An account that already has an inbox: no line beside the button, and its
+   `inbox/` and rules are unchanged after asking.
+5. An account that declares the collective but has no inbox (pending): "Send
+   the request again" sets it up too.
+6. A new account sets up a collective: its `profile/card` then names
+   `inbox/`, and You shows the inbox as Done.
+
+**Run record, 15 Dec 2026** (backoffice.nicolasdb.eu, the dev copy, build
+f8c4891; Nicolas): 2 and 3 passed. The way back too: the collective removes
+the member, and the member takes back their request. Steps 1, 4–6 not
+recorded in this run.
+
 ## Set up a collective · the collective/ layout
 
 Not yet run. On backoffice.nicolasdb.eu, two throwaway accounts with no
@@ -997,12 +1022,11 @@ provider (B1). Sign in once with each, so the browser remembers them.
 
 ## Account menu from solid-kit-core 0.3 · silent switch
 
-Not yet run. The menu is now solid-kit-core's `<solid-account>`; run with
+The menu is now solid-kit-core's `<solid-account>`; run with
 the same A1, A2 and B1 as above, each signed in once before. The silent
-switch (step 2) needs a Client ID Document (`/id.jsonld`), which only the
-image writes at start: the copy CI deploys from `dev` (dist/ only) has
-none, so there every switch is a normal sign-in, and step 2 is run on an
-instance from the image (after a release).
+switch (step 2) needs a Client ID Document (`/id.jsonld`): the image
+writes it at start, and CI writes the dev copy's (backoffice.nicolasdb.eu)
+into dist/ before copying it.
 
 1. The list remembered before this version is still there (same
    `backoffice:identities` key). The menu looks as before: name, short
@@ -1018,6 +1042,20 @@ instance from the image (after a release).
    sign-in screen of the backoffice flashing first.
 5. On a tab other than Pods (e.g. `#/c`), reload: you stay on that tab.
 6. Tab through the menu and press Escape: it closes, focus back on the avatar.
+7. **Core 0.3.1, no silent try that cannot work.** Signed in as A1, choose
+   A2 (step 3), then B1, then A1: A's last WebID for this app is A2, so the
+   switch goes straight to A's WebID picker. In the network tab, no request
+   to A with `prompt=none` before it.
+8. **Core 0.3.2, the WebID asked for is preselected.** In step 3 or 7, the
+   authorization request carries `login_hint=<A's WebID wanted>`, and A's
+   consent page (solid-css-overlay 7.3.0-13 or later, solid-kit ADR 016)
+   opens with that WebID already checked: one click to continue.
+
+**Run record, 9 Dec 2026** (backoffice.nicolasdb.eu, the dev copy, against
+pod.nicolasdb.eu; solid-kit-core 0.3.2): 2 passed (the switch to another
+provider is silent), 7 passed, 8 passed. Steps 1, 3–6 not recorded in this
+run. Core 0.3.0's own checks were run the same day in mom-home (its manual
+tests, §17): all four passed.
 
 ## Sharing, small fixes · live test of 5 Dec 2026
 

@@ -1,6 +1,6 @@
 /**
  * Invite by email — **provider-specific** (solid-css-overlay's `/invite/send`,
- * contract in hyperscope `docs/plans/integrator.md`). Detected, not listed: it
+ * contract in solid-css-overlay `docs/adr-drafts/invite-by-email.md`). Detected, not listed: it
  * is offered only when the issuer's `/.well-known/css/provider.json` lists
  * `invite.endpoint` and this app is on the issuer's site (so the account
  * cookie is sent). The endpoint is called on the issuer's own origin only

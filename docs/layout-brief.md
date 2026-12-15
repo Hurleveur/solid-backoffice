@@ -80,7 +80,7 @@ Then the provider's own page (not ours, not designable) and back.
    `output2/hyperscope/`, what sharing means, Share the folder / Stop sharing).
    Empty: "No collective yet."
 6. **Not joined yet**: invited or looked-up collectives, "Ask to join"
-   (disabled until the inbox exists) / "Not now".
+   (sets up the inbox first when there is none) / "Not now".
 7. **Broken collectives**: error cards ("not open to newcomers yet" / "could
    not be found"), each with a way forward.
 8. **Join a collective**: a field for a collective's address, "Look it up".
