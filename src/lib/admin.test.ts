@@ -14,6 +14,8 @@ let integratorThere = false;
 let ideasInherited = false;
 /** Who integrator/ names, for readAccess and getAccess alike. */
 let ideasAgents: { webId: string; modes: string[] }[] = [];
+/** Their rule covers the folder itself, not what is in it. */
+let ideasFolderOnly = false;
 
 function step(name: string): void {
   calls.push(name);
@@ -33,7 +35,7 @@ vi.mock("./pod", async (importOriginal) => ({
 vi.mock("./acl", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./acl")>()),
   getAccess: async (url: string) =>
-    url.endsWith("integrator/") ? { agents: ideasAgents, inherited: inherited || ideasInherited } : { agents: [], inherited },
+    url.endsWith("integrator/") ? { agents: ideasAgents, inherits: { agents: ideasFolderOnly ? [] : ideasAgents }, inherited: inherited || ideasInherited } : { agents: [], inherits: { agents: [] }, inherited },
   readAccess: async () => ({ agents: [], inherited }),
   setAgentAccess: async (url: string, _o: string, agent: string, modes: string[]) =>
     step(`acl ${url} ${agent} ${modes.join(",") || "none"}`),
@@ -86,6 +88,7 @@ beforeEach(() => {
   integratorThere = false;
   ideasInherited = false;
   ideasAgents = [];
+  ideasFolderOnly = false;
   rosterText = "# written by hand\n<config.ttl#hs> <http://xmlns.com/foaf/0.1/member> <https://pod.example/amina#me> .\n";
 });
 
@@ -267,6 +270,14 @@ describe("order of writes", () => {
     ideasAgents = [{ webId: INES, modes: ["read", "append", "write"] }];
     await admin.accept(COLLECTIVE, OWNER, join, ines(), "ines");
     expect(calls.some((c) => c.includes("integrator"))).toBe(false);
+  });
+
+  it("accepting gives the ideas folder to someone whose rule does not reach what is in it", async () => {
+    integratorThere = true;
+    ideasFolderOnly = true;
+    ideasAgents = [{ webId: INES, modes: ["read", "append"] }];
+    await admin.accept(COLLECTIVE, OWNER, join, ines(), "ines");
+    expect(calls.some((c) => c.includes("integrator"))).toBe(true);
   });
 
   it("removing takes the ideas folder back too, before the roster; one without rules of its own is left alone", async () => {

@@ -20,7 +20,7 @@
  */
 import { Parser, type Quad } from "n3";
 import { authFetch, discoverOidcIssuer } from "./auth";
-import { readDescriptor } from "./provider";
+import { orNull, readDescriptor } from "./provider";
 import { readTurtle } from "./read";
 import { NS } from "./vocab";
 import { buildAnswer, buildRemove } from "./activity";
@@ -415,11 +415,7 @@ export function readersOf(person: Person): string[] {
  * for any reason: the link then uses the app being viewed.
  */
 export async function inviteBase(owner: string): Promise<string | null> {
-  try {
-    return (await readDescriptor(await discoverOidcIssuer(owner)))?.backoffice ?? null;
-  } catch {
-    return null;
-  }
+  return orNull((async () => (await readDescriptor(await discoverOidcIssuer(owner)))?.backoffice ?? null)());
 }
 
 /**
@@ -580,9 +576,10 @@ async function integratorAccess(
 ): Promise<{ folder: string; inherited: boolean; canAdd: (webId: string) => boolean } | null> {
   const folder = integratorFolder(collective);
   if (!(await exists(folder))) return null;
-  const { inherited, agents } = await getAccess(folder, owner);
+  const { inherited, inherits } = await getAccess(folder, owner);
+  // What the folder passes on: the ideas are inside it, in ideas/.
   const canAdd = (webId: string) =>
-    agents.some((a) => a.webId === webId && a.modes.includes("read") && (a.modes.includes("append") || a.modes.includes("write")));
+    inherits.agents.some((a) => a.webId === webId && a.modes.includes("read") && (a.modes.includes("append") || a.modes.includes("write")));
   return { folder, inherited, canAdd };
 }
 
