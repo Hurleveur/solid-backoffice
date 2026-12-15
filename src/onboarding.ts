@@ -389,7 +389,7 @@ async function compose(
       roster = await loadRoster(view.collective);
       rosters.set(key, roster);
     }
-    body = renderMemberView(view, memberIndex, roster, webId, podUrl);
+    body = renderMemberView(view, memberIndex, roster, webId, podUrl, data.profile.inbox !== null);
     bind = () => bindMember(app, view, memberIndex, ctx);
   } else if (isPlaces(route)) {
     body = placesFrame();

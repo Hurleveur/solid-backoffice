@@ -246,9 +246,9 @@ export function bindYou(app: HTMLElement, data: Loaded, ctx: ViewContext): void 
   }
 }
 
-/** Steps of You still to do: a name, an inbox, and the link to an extended profile nobody finds yet (the agent is optional). */
+/** Steps of You still to do: a name, and the link to an extended profile nobody finds yet (the agent is optional; asking to join sets up the inbox). */
 export function youTodo(profile: MemberDeclaration): number {
-  return (profile.name ? 0 : 1) + (profile.inbox ? 0 : 1) + (profile.unlinked ? 1 : 0);
+  return (profile.name ? 0 : 1) + (profile.unlinked ? 1 : 0);
 }
 
 /**
@@ -354,8 +354,10 @@ function stepInbox(profile: MemberDeclaration, unadvertised: string | null): str
          You already have <code>${esc(unadvertised)}</code>, but your profile does
          not say it is your inbox, so nobody can find it. Using it lets anyone
          signed in leave you a message there, without reading the others.
+         Asking to join a collective does it for you.
        </p>
-       <p><button id="make-inbox">Use this inbox</button></p>`
+       <p><button id="make-inbox" class="ghost">Use this inbox</button></p>`,
+      true
     );
   }
   return youRow(
@@ -364,8 +366,10 @@ function stepInbox(profile: MemberDeclaration, unadvertised: string | null): str
     "",
     `<p class="lead">
        A folder where anyone signed in can leave you a message but not read
-       the others. Collectives answer your requests here.
+       the others. Collectives answer your requests here. Asking to join one
+       creates it for you.
      </p>
-     <p><button id="make-inbox">Create my inbox</button></p>`
+     <p><button id="make-inbox" class="ghost">Create my inbox</button></p>`,
+    true
   );
 }

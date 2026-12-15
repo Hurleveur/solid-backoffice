@@ -7,7 +7,7 @@ vi.mock("../../src/lib/auth", () => ({
 }));
 
 const { AccountError, createAccount, resetPendingSignUp } = await import("../../src/lib/css-account");
-const { setUpNewcomer } = await import("../../src/lib/newcomer");
+const { ensureInbox, setUpNewcomer } = await import("../../src/lib/newcomer");
 const { readOwnProfile, loadCollective, profileEdits, updateOwnProfile, sendToInbox, buildJoin } =
   await import("../../src/lib/collective");
 const admin = await import("../../src/lib/admin");
@@ -83,5 +83,23 @@ describe("a new account, once signed in (J1)", () => {
     const join = (await admin.readInbox(hs)).find((m) => m.type === "Join" && m.actor === made.webId);
     expect(join).toBeTruthy();
     expect(admin.requestFlags(join!, await admin.readPerson(made.webId), hs)).toEqual([]);
+  });
+
+  it("made elsewhere, with no inbox: asking to join sets it up once, open to messages and closed to readers", async () => {
+    resetPendingSignUp();
+    const made = await createAccount(base, { username: "xena", email: "xena@test.invalid", password: "xena-password" });
+    const session = await signIn(base, { name: "xena", ...made, ...(await appToken(base, "xena", made.webId)) });
+    current.fetch = session.fetch.bind(session) as typeof fetch;
+    const inbox = made.pod + "inbox/";
+    expect((await readOwnProfile(made.webId)).inbox).toBeNull();
+    expect(await ensureInbox(made.webId, made.pod)).toBe(true);
+    expect(await ensureInbox(made.webId, made.pod)).toBe(false);
+    expect((await readOwnProfile(made.webId)).inbox).toBe(inbox);
+
+    const stranger = await signIn(base, cast.neil);
+    current.fetch = stranger.fetch.bind(stranger) as typeof fetch;
+    await sendToInbox(inbox, buildJoin(cast.neil.webId, made.webId, "Neil"));
+    expect((await current.fetch(inbox)).status).toBe(403);
+    expect((await fetch(inbox)).status).toBe(401);
   });
 });
