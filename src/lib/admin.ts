@@ -558,7 +558,8 @@ export async function accept(
   const ideas = await integratorAccess(collective, owner);
   await addToRoster(collective, person.webId, nick);
   await grantMemberReads(targets, owner, readersOf(person));
-  if (ideas && !ideas.inherited) await grantIntegrator(ideas.folder, owner, person.webId);
+  // Someone who can already add keeps what they have: it may be more than Read and Append.
+  if (ideas && !ideas.inherited && !ideas.canAdd(person.webId)) await grantIntegrator(ideas.folder, owner, person.webId);
   const inbox = person.profile?.inbox ?? null;
   if (inbox) await sendToInbox(inbox, buildAnswer("Accept", owner, join.url, collective.group));
   await deleteMessage(join.url);

@@ -16,7 +16,7 @@ import { readChoices, type FolderChoices } from "./lib/shared-folders";
 import { setUpNewcomer } from "./lib/newcomer";
 import { forgetReads } from "./lib/read";
 import { discoverOidcIssuer, endAppSession, identities, switchTo } from "./lib/auth";
-import { readDescriptor } from "./lib/provider";
+import { orNull, readDescriptor } from "./lib/provider";
 import { switchTarget } from "./lib/switch";
 import type { SwitchChoice } from "./shell";
 import {
@@ -152,7 +152,7 @@ export async function load(webId: string, podUrl: string): Promise<Loaded> {
 
   // Which folder you share with each: your own settings, read once. Unreadable
   // is treated as no choice made: the suggestion is shown, nothing is written.
-  const integrator = found.length ? integratorBoard(webId) : Promise.resolve(null);
+  const integrator = found.length ? orNull(integratorBoard(webId)) : Promise.resolve(null);
   const choices: Promise<FolderChoices> = found.length ? readChoices(podUrl).catch(() => new Map()) : Promise.resolve(new Map());
   const views = Promise.all(
     found.map(async (collective): Promise<CollectiveView> => {
@@ -271,7 +271,6 @@ export async function renderMembership(
   };
   stopRouting ??= onRouteChange(() => renderMembership(app, webId, podUrl, onLogout, true));
   const mine = ++renderCount;
-  // Read beside the pods: nothing may wait between putting a screen up and binding its buttons.
   const accountPage = accountPageOf(webId);
 
   const newcomer = takeNewcomer(webId);
@@ -286,7 +285,7 @@ export async function renderMembership(
   }
 
   const draw = async (data: Loaded, rosters: Map<string, Roster>, quiet: boolean): Promise<void> => {
-    const [screen, account] = await Promise.all([compose(app, data, rosters, webId, podUrl, rerender), accountPage]);
+    const screen = await compose(app, data, rosters, webId, podUrl, rerender);
     if (mine !== renderCount) return;
     if (data.profile.name) identities.remember({ webId, name: data.profile.name });
     const html = renderShell({ webId, name: data.profile.name, tabs: screen.tabs, todo: youTodo(data.profile), body: screen.body });
@@ -294,7 +293,7 @@ export async function renderMembership(
     const focused = quiet ? document.activeElement?.id : undefined;
     app.innerHTML = html;
     drawn = html;
-    bindShell(app, logout, switchWebId, account);
+    bindShell(app, logout, switchWebId, accountPage);
     screen.bind();
     if (!quiet) focusView(app);
     else if (focused) document.getElementById(focused)?.focus();

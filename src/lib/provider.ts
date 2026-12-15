@@ -162,3 +162,16 @@ export function podAddress(issuer: string, username: string, layout: Layout | nu
   }
   return new URL(`${username}/`, issuer).href;
 }
+
+/** An answer the screen can do without: null when it fails or takes over 3 seconds. */
+export async function orNull<T>(answer: Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), 3000)));
+  try {
+    return await Promise.race([answer, late]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}

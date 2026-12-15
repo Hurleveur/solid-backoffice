@@ -75,13 +75,14 @@ describe("you, under the avatar (solid-kit-core's <solid-account>)", () => {
 });
 
 describe("Change password", () => {
-  it("is a plain link to the issuer's account page, never a field", () => {
+  it("is a plain link to the issuer's account page, never a field", async () => {
     expect(passwordLink("https://pod.example/.account/")).toEqual([{ label: "Change password", href: "https://pod.example/.account/" }]);
     expect(passwordLink(null)).toEqual([]);
     const box = document.createElement("div");
     box.innerHTML = renderShell({ webId: WEBID, name: "Neil", tabs: tabsFor({ name: "places", path: "" }), todo: 0, body: "" });
     document.body.replaceChildren(box);
-    bindShell(box, vi.fn(), vi.fn(), "https://pod.example/.account/");
+    bindShell(box, vi.fn(), vi.fn(), Promise.resolve("https://pod.example/.account/"));
+    await Promise.resolve();
     const link = [...box.querySelectorAll<HTMLAnchorElement>(".account-pop a")].find((a) => a.textContent?.includes("Change password"));
     expect(link?.getAttribute("href")).toBe("https://pod.example/.account/");
     expect(box.querySelector(".account-pop input[type=password]")).toBeNull();

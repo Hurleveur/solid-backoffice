@@ -306,7 +306,7 @@ describe("slice A — the member's side of the handshake", () => {
     expect(app.textContent).not.toContain("You run");
   });
 
-  it("never shows a form before it works, however slow the provider is", async () => {
+  it("shows a form that works at once, while the provider has not answered", async () => {
     sessionStorage.clear();
     const { discoverOidcIssuer } = await import("./lib/auth");
     const usual = vi.mocked(discoverOidcIssuer).getMockImplementation()!;
@@ -317,13 +317,13 @@ describe("slice A — the member's side of the handshake", () => {
     document.body.replaceChildren(app);
     const done = renderMembership(app, WEBID, POD, () => {});
     await new Promise((r) => setTimeout(r, 20));
-    const early = app.querySelector("#find-form");
+    const press = new Event("submit", { bubbles: true, cancelable: true });
+    app.querySelector("#find-form")?.dispatchEvent(press);
     vi.mocked(discoverOidcIssuer).mockImplementation(usual);
     expect(answers.length).toBeGreaterThan(0);
     answers.forEach((a) => a("https://pod.example/"));
     await done;
-    expect(early).toBeNull();
-    expect(app.querySelector("#find-form")).not.toBeNull();
+    expect(press.defaultPrevented).toBe(true);
   });
 
   it("confirms a membership the collective already listed, without asking again", async () => {

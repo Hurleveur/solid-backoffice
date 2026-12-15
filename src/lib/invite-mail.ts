@@ -11,7 +11,7 @@
  * (`admin.ts`), never here.
  */
 import { discoverOidcIssuer } from "./auth";
-import { readDescriptor, sameSite, type Descriptor } from "./provider";
+import { orNull, readDescriptor, sameSite, type Descriptor } from "./provider";
 
 /** The endpoint to offer, or null: no `invite` in the descriptor, or a cookie that would not be sent. */
 export function inviteOffer(issuer: string, descriptor: Descriptor | null, appOrigin: string): string | null {
@@ -20,12 +20,12 @@ export function inviteOffer(issuer: string, descriptor: Descriptor | null, appOr
 
 /** The invite endpoint for a collective's owner, or null for any reason. */
 export async function inviteEndpoint(owner: string): Promise<string | null> {
-  try {
-    const issuer = await discoverOidcIssuer(owner);
-    return inviteOffer(issuer, await readDescriptor(issuer), window.location.origin);
-  } catch {
-    return null;
-  }
+  return orNull(
+    (async () => {
+      const issuer = await discoverOidcIssuer(owner);
+      return inviteOffer(issuer, await readDescriptor(issuer), window.location.origin);
+    })()
+  );
 }
 
 export type InviteResult =
@@ -46,7 +46,7 @@ export function inviteWords(status: number, email: string, detail?: string): str
     case 409:
       return `${email} already has an account. Send them the invitation link instead.`;
     case 429:
-      return "Too many invitations from this collective this hour. Try again later.";
+      return "Too many invitations from this account this hour, counting the ones that were refused. Try again later.";
     default:
       // The account may exist already: the server picks up there when the same address is sent again.
       return detail === "mail"
@@ -71,7 +71,7 @@ export async function sendInvite(
       body: JSON.stringify({ email, collective }),
     });
   } catch {
-    return { ok: false, reason: "other", words: "No answer from the server, so the invitation may or may not have been sent. Try again: if it says they already have an account, send them the invitation link." };
+    return { ok: false, reason: "other", words: "No answer from the server, so the invitation may or may not have been sent. Try again: if it says they already have an account, send them the invitation link. If this happens every time, the server may not allow invitations from this address." };
   }
   const body = (await res.json().catch(() => null)) as { webId?: unknown; pod?: unknown; error?: unknown } | null;
   if (res.status === 201 && typeof body?.webId === "string") {

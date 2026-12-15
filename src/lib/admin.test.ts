@@ -262,6 +262,13 @@ describe("order of writes", () => {
     expect(calls.at(-1)).toBe(`DELETE ${JOIN_URL}`);
   });
 
+  it("accepting again leaves more than Read and Append on the ideas folder as it was given", async () => {
+    integratorThere = true;
+    ideasAgents = [{ webId: INES, modes: ["read", "append", "write"] }];
+    await admin.accept(COLLECTIVE, OWNER, join, ines(), "ines");
+    expect(calls.some((c) => c.includes("integrator"))).toBe(false);
+  });
+
   it("removing takes the ideas folder back too, before the roster; one without rules of its own is left alone", async () => {
     rosterText = admin.addMemberText(rosterText, COLLECTIVE.roster, COLLECTIVE.group, INES, "ines");
     const before = rosterText;

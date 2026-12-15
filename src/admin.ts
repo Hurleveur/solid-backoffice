@@ -827,8 +827,12 @@ export function bindRun(app: HTMLElement, view: RunView, rerender: () => void): 
       const nick = (form.elements.namedItem("nick") as HTMLInputElement).value.trim();
       const { answered, ideasSkipped } = await accept(collective, owner, request.message, request.person, nick);
       announce(`${name} is now a member.`);
-      if (ideasSkipped) toast(`${name} cannot use the ideas folder: integrator/ has no access rules of its own.`);
-      if (!answered) toast(`${name} has no inbox: tell them another way.`);
+      // One toast: a second would replace the first.
+      const notes = [
+        ...(ideasSkipped ? [`${name} cannot use the ideas folder: integrator/ has no access rules of its own.`] : []),
+        ...(answered ? [] : [`${name} has no inbox: tell them another way.`]),
+      ];
+      if (notes.length) toast(notes.join(" "));
     }, rerender);
 
     const refuseButton = app.querySelector<HTMLButtonElement>(`#refuse-${i}`);
